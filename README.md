@@ -1,12 +1,45 @@
 # semanta-bench
 
-Public methodology and raw runs behind the numbers Semanta publishes. Read `METHOD.md` first.
+Methodology, harness and raw runs behind the numbers Semanta publishes about coding agents with and without its tools.
 
-- `arms/`: the four setups compared (bare, grep, Semanta, Semanta with routing). The runner refuses an arm that differs from its file.
-- `tasks/`: task projects, prompts and oracles. Pre-registered in `PREREG/` before any scored run.
-- `harness/run.py`: starts runs and appends one JSON line each. `--dry-run` prints the plan and costs nothing.
-- `runs/`: raw run lines. Never edited; each file is listed with its SHA-256.
-- `results/`: the figures a site may show, generated from `runs/`.
-- `legacy/`: the 2026-06-22 versioning runs and their graders, kept unchanged. Their control arm could reach a Semanta server, so they are a lead, not a comparison.
+**Start here:** `results/REPORT.md` (the numbers), `METHOD.md` (how they are produced), `STATUS.md` (what is built, what is not), `invalid/` (results that were retracted and why).
 
-Status: scaffold. No scored run exists yet. `tasks/q3/tasks.json` drops the sentence that told the model to use "code-intelligence tools", so the prompt is the same for every arm; results will not be pooled with `legacy/`.
+## What is compared
+
+Four arms, all in Claude Code through OpenRouter, three models, same prompts:
+
+| Arm | Tools |
+|---|---|
+| A0 bare | no shell, no Semanta |
+| A1 grep | shell (grep, find, read, edit) |
+| A2 semanta | A1 plus the Semanta MCP server |
+| A3 semanta + routing | A2 plus the routing block that `semanta generate-config` writes into the project |
+
+Three question families:
+
+| Family | Question | Grading |
+|---|---|---|
+| Q1 code search | Given a description in words, which file and function implement it? (12 tasks, pinned `certmagic`) | the answer must name the right file and function |
+| Q2 shared context | Does a decision stated in session 1 reach session 2? (6 tasks, random secret per run) | the secret string must appear in the file session 2 writes |
+| Q3 version pinning | Does the agent call the API shape of the version the project pins? (4 tasks) | the agent's code is executed against a stub package that records the call it receives |
+
+## How to check a result
+
+```
+make test     # 37 unit tests; no network, no key
+make verify   # test, then rebuild the report from the committed runs and diff it
+```
+
+Every number in `results/REPORT.md` is computed from the files listed in its Evidence table, by `harness/report_all.py`. A hash in that table that does not match the file is a failed check. New runs cost money and give different numbers.
+
+## Isolation, and why it is strict
+
+An earlier version of this benchmark was retracted. The operator's Claude Code hooks ran inside the benchmark sessions and passed earlier runs' notes to later ones (`invalid/hooks-contaminated-20261212/`). Now every session gets an empty Claude Code config directory and a whitelisted environment, the runner aborts if any non-built-in plugin loads, and `harness/canary.py` checks that a secret told to one session does not reach another. The canary also has a control that must fail when information can cross.
+
+## Running it yourself
+
+You need Claude Code, an OpenRouter key in `OPENROUTER_API_KEY`, and for A2 and A3 a Semanta login. See `harness/pilot.sh`, `harness/q1.sh`, `harness/q2.sh`. Each prints no cost estimate yet: the first pilot cost about $50 for 180 runs.
+
+## Limits
+
+Few tasks, few runs, three models, one gateway. Read results as a pilot. See the last section of `results/REPORT.md` and `STATUS.md`.

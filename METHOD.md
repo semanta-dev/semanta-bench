@@ -114,3 +114,26 @@ The whole program uses at most 7 models, listed in `models/models.json`. The sam
 ### OpenRouter
 
 All model calls go through OpenRouter (`https://openrouter.ai/api`, key in `OPENROUTER_API_KEY`). `run.py` points every Claude Code model role at the slot's id, so no background call uses another model. OpenRouter may serve one slug from different upstream providers over time, and Claude Code cannot pin one. This is a variable the results carry: it is stated on every result page, and each run line should keep the response's provider when the output exposes it.
+
+
+## Isolation (added 2026-12-13, after a retraction)
+
+Rules, each enforced in code and covered by a test:
+
+1. Each session runs with `CLAUDE_CONFIG_DIR` pointing at a new empty directory, deleted afterwards. No user hooks, plugins, settings or auto-memory load.
+2. The child environment is a whitelist (`PATH`, `HOME`, `LANG`, `LC_ALL`, `TERM`, `TMPDIR`, `USER`, `LOGNAME`, `SHELL`) plus the gateway variables. The parent shell's `CLAUDE_CODE_*` and `SEMANTA_*` variables never reach a session.
+3. The runner reads the plugin list from the session's init event and aborts if any plugin is not built in.
+4. Q2: the secret is random per run and never repeats. In the fresh condition session 1's directory is deleted before session 2 starts, because a session with a shell can search `/tmp`.
+5. `harness/canary.py` runs before every pilot. Its control (`--control-shared-workspace`) must exit 1.
+6. A Semanta arm refuses to start unless the tool it depends on answers (`find_similar` for Q1 and Q3, `recall` for Q2). A run against a failing server measures the outage.
+
+## Graders
+
+- Q3: the agent's file runs in Node against a stub of the package (`classify_exec`). The stub records whether `fetchData` got a string or an object, or how many arguments `connect` got. Code that cannot run falls back to a pattern match with comments removed. The report states how many runs used each.
+- Q1: the answer line must give the expected file and an accepted function name. Right file with wrong function, and the reverse, are reported separately and count as not passed.
+- Q2: the random string must appear in the file the task names.
+- A failed run (non-zero exit) is graded on the file it left. An unchanged starter file counts as not passed.
+
+## What changed from the first design
+
+The first design assumed the Semanta tools would be used when available. They were not (0 of 12 probe runs), so the routing-block arm (A3) is the arm that tests Semanta use, and A2 is reported as "available, not necessarily used" with the count of runs that called a tool beside every result.
