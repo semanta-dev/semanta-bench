@@ -93,11 +93,39 @@ class Runner(unittest.TestCase):
         with self.assertRaises(SystemExit): run.load_slot("no-such-slot")
 
 
+class Q2Isolation(unittest.TestCase):
+    def _run(self, cond):
+        import run_q2
+        seen = []
+        def fake(arm, slot, env, ws, prompt, mt, to, isolate=True):
+            seen.append(ws)
+            return {"rc": 0, "d": {"modelUsage": {slot["id"]: {}}}, "tools": {}, "tool_errors": {}, "models": [slot["id"]], "started": 0, "seconds": 0, "init_plugins": []}
+        existed = {}
+        orig = run_q2.run.invoke
+        def spy(arm, slot, env, ws, prompt, mt, to, isolate=True):
+            existed[len(seen)] = [os.path.exists(w) for w in seen]
+            return fake(arm, slot, env, ws, prompt, mt, to, isolate)
+        run_q2.run.invoke = spy
+        os.environ["OPENROUTER_API_KEY"] = "x"
+        out = tempfile.mktemp(suffix=".jsonl")
+        argv = sys.argv; sys.argv = ["run_q2", "--arm", "a1-grep", "--runs", "1", "--only", "q2-trace-header", "--conditions", cond, "--out", out, "--skip-preflight"]
+        try: run_q2.main()
+        finally: sys.argv = argv; run_q2.run.invoke = orig
+        return existed
+    def test_fresh_condition_deletes_session_one_workspace_first(self):
+        e = self._run("fresh"); self.assertEqual(e[1], [False], "session 1's workspace must be gone when session 2 starts")
+    def test_same_condition_keeps_the_workspace(self):
+        e = self._run("same"); self.assertEqual(e[1], [True])
+    def test_secret_never_repeats(self):
+        import run_q2
+        self.assertEqual(len({run_q2.secret("s", "t", 1) for _ in range(50)}), 50)
+
+
 class Evidence(unittest.TestCase):
     """Every committed run file regrades to the counts the report shows, and its hash is listed."""
     def test_report_matches_regrade(self):
         d = ROOT / "runs/pilot-20261213"
-        if not d.exists(): self.skipTest("pilot runs absent")
+        if not d.exists() or not (ROOT / "results/pilot-20261213/REPORT.md").exists(): self.skipTest("pilot report not generated yet")
         files = sorted(glob.glob(str(d / "q3-*.jsonl")))
         oracle = {t["id"]: t["oracle"] for t in json.load(open(ROOT / "tasks/q3/tasks.json"))}
         s = grade.summarize(grade.load(files, oracle)); rep = (ROOT / "results/pilot-20261213/REPORT.md").read_text()

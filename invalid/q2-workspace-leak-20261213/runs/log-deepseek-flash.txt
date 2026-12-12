@@ -1,0 +1,10 @@
+q2-trace-header/a1-grep/fresh/1 pass
+q2-trace-header/a1-grep/same/1 pass
+Traceback (most recent call last):
+  File "/home/jdziat/Code/jdziat/semanta/semanta-bench/harness/run_q2.py", line 72, in <module>
+    shutil.rmtree(ws2, ignore_errors=True)
+
+  File "/home/jdziat/Code/jdziat/semanta/semanta-bench/harness/run_q2.py", line 66, in main
+    "result": grade(ws2, t, r), "pass": grade(ws2, t, r) == "pass",
+ ^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'runs/q2-20261213/q2-deepseek-flash.jsonl'

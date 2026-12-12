@@ -1,0 +1,29 @@
+12:24:42 q1-private-ip/a1-grep/1 rc=0
+12:24:55 q1-private-ip/a1-grep/2 rc=0
+12:25:10 q1-dns-propagate/a1-grep/1 rc=0
+12:25:18 q1-dns-propagate/a1-grep/2 rc=0
+12:25:24 q1-rate-wait/a1-grep/1 rc=0
+12:25:39 q1-rate-wait/a1-grep/2 rc=0
+12:25:54 q1-save-account/a1-grep/1 rc=0
+12:26:09 q1-save-account/a1-grep/2 rc=0
+12:26:24 q1-handshake-close/a1-grep/1 rc=0
+12:26:40 q1-handshake-close/a1-grep/2 rc=0
+12:26:47 q1-lockfile/a1-grep/1 rc=0
+12:26:52 q1-lockfile/a1-grep/2 rc=0
+12:26:59 q1-home-dir/a1-grep/1 rc=0
+12:27:14 q1-home-dir/a1-grep/2 rc=0
+12:27:28 q1-ocsp-fresh/a1-grep/1 rc=0
+12:27:36 q1-ocsp-fresh/a1-grep/2 rc=0
+12:27:53 q1-all-matching/a1-grep/1 rc=0
+12:28:08 q1-all-matching/a1-grep/2 rc=0
+12:28:23 q1-port-open/a1-grep/1 rc=0
+12:28:38 q1-port-open/a1-grep/2 rc=0
+12:28:46 q1-renew-ready/a1-grep/1 rc=0
+12:28:59 q1-renew-ready/a1-grep/2 rc=0
+12:29:13 q1-pem-to-cert/a1-grep/1 rc=0
+12:29:28 q1-pem-to-cert/a1-grep/2 rc=0
+preflight failed after 15s: find_similar did not answer (error: find_similar: Post "https://api.semanta.dev/v1/mcp": context deadline exceeded). Not starting arm a2-semanta. Use --skip-preflight only to record an outage run.
+SKIPPED OR FAILED sonnet-latest/a2-semanta
+preflight failed after 15s: find_similar did not answer (error: find_similar: Post "https://api.semanta.dev/v1/mcp": context deadline exceeded). Not starting arm a3-semanta-routing. Use --skip-preflight only to record an outage run.
+SKIPPED OR FAILED sonnet-latest/a3-semanta-routing
+SLOT DONE sonnet-latest
