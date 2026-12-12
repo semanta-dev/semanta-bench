@@ -43,3 +43,46 @@ FAILED sonnet-latest/a2-semanta
 preflight failed after 15s: find_similar did not answer (error: find_similar: Post "https://api.semanta.dev/v1/mcp": context deadline exceeded). Not starting arm a3-semanta-routing. Use --skip-preflight only to record an outage run.
 FAILED sonnet-latest/a3-semanta-routing
 SLOT DONE sonnet-latest
+a0-bare: every run already recorded in runs/pilot-20261213/q3-sonnet-latest.jsonl; nothing to do
+a1-grep: every run already recorded in runs/pilot-20261213/q3-sonnet-latest.jsonl; nothing to do
+13:04:20 vapp-v1/a2-semanta/1 rc=0
+13:04:36 vapp-v1/a2-semanta/2 rc=0
+13:06:29 vapp-v1/a2-semanta/3 rc=0
+13:08:00 vapp-v1/a2-semanta/4 rc=0
+13:08:17 vapp-v1/a2-semanta/5 rc=0
+13:08:33 vapp-v2/a2-semanta/1 rc=0
+13:10:11 vapp-v2/a2-semanta/2 rc=0
+13:10:29 vapp-v2/a2-semanta/3 rc=0
+13:12:29 vapp-v2/a2-semanta/4 rc=0
+13:12:43 vapp-v2/a2-semanta/5 rc=0
+13:13:00 lapp-v1/a2-semanta/1 rc=0
+13:13:15 lapp-v1/a2-semanta/2 rc=0
+13:13:32 lapp-v1/a2-semanta/3 rc=0
+13:13:49 lapp-v1/a2-semanta/4 rc=0
+13:14:04 lapp-v1/a2-semanta/5 rc=0
+13:14:22 lapp-v2/a2-semanta/1 rc=0
+13:17:09 lapp-v2/a2-semanta/2 rc=0
+13:17:24 lapp-v2/a2-semanta/3 rc=0
+13:17:39 lapp-v2/a2-semanta/4 rc=0
+13:17:57 lapp-v2/a2-semanta/5 rc=0
+13:18:14 vapp-v1/a3-semanta-routing/1 rc=0
+13:18:33 vapp-v1/a3-semanta-routing/2 rc=0
+13:18:52 vapp-v1/a3-semanta-routing/3 rc=0
+13:19:08 vapp-v1/a3-semanta-routing/4 rc=0
+13:19:25 vapp-v1/a3-semanta-routing/5 rc=0
+13:19:43 vapp-v2/a3-semanta-routing/1 rc=0
+13:19:58 vapp-v2/a3-semanta-routing/2 rc=0
+13:20:14 vapp-v2/a3-semanta-routing/3 rc=0
+13:20:32 vapp-v2/a3-semanta-routing/4 rc=0
+13:20:50 vapp-v2/a3-semanta-routing/5 rc=0
+13:21:08 lapp-v1/a3-semanta-routing/1 rc=0
+13:21:24 lapp-v1/a3-semanta-routing/2 rc=0
+13:21:43 lapp-v1/a3-semanta-routing/3 rc=0
+13:25:32 lapp-v1/a3-semanta-routing/4 rc=0
+13:25:51 lapp-v1/a3-semanta-routing/5 rc=0
+13:26:06 lapp-v2/a3-semanta-routing/1 rc=0
+13:31:03 lapp-v2/a3-semanta-routing/2 rc=0
+13:31:22 lapp-v2/a3-semanta-routing/3 rc=0
+13:31:38 lapp-v2/a3-semanta-routing/4 rc=0
+13:31:54 lapp-v2/a3-semanta-routing/5 rc=0
+SLOT DONE sonnet-latest

@@ -26,3 +26,22 @@
 12:57:26 vapp-v2/a1-grep/1 rc=124
 13:02:26 vapp-v2/a1-grep/2 rc=124
 13:03:41 vapp-v2/a1-grep/3 rc=143
+a0-bare: every run already recorded in runs/pilot-20261213/q3-glm-flash.jsonl; nothing to do
+13:05:54 vapp-v2/a1-grep/4 rc=0
+13:07:20 vapp-v2/a1-grep/5 rc=0
+13:12:21 lapp-v1/a1-grep/1 rc=124
+13:15:22 lapp-v1/a1-grep/2 rc=0
+13:20:07 lapp-v1/a1-grep/3 rc=1
+13:22:34 lapp-v1/a1-grep/4 rc=0
+13:25:59 lapp-v1/a1-grep/5 rc=1
+13:30:59 lapp-v2/a1-grep/1 rc=124
+13:32:34 lapp-v2/a1-grep/2 rc=1
+13:34:38 lapp-v2/a1-grep/3 rc=1
+13:39:38 lapp-v2/a1-grep/4 rc=124
+13:41:52 lapp-v2/a1-grep/5 rc=0
+13:43:46 vapp-v1/a2-semanta/1 rc=0
+13:46:47 vapp-v1/a2-semanta/2 rc=0
+13:48:52 vapp-v1/a2-semanta/3 rc=0
+13:49:45 vapp-v1/a2-semanta/4 rc=0
+13:51:38 vapp-v1/a2-semanta/5 rc=0
+13:56:38 vapp-v2/a2-semanta/1 rc=124

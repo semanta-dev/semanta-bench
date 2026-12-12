@@ -20,6 +20,9 @@ def semanta_calls(r): return sum(c for k, c in (r.get('tools') or {}).items() if
 out = []
 P = out.append
 P('# Semanta benchmark: consolidated report\n')
+incomplete = [d for d in ('pilot-20261213', 'q2-20261213', 'q1-20261213') if not (R / 'runs' / d / 'DONE').exists()]
+if incomplete:
+    P('> **INTERIM.** Still running: ' + ', '.join(incomplete) + '. Cells with fewer runs than planned are marked in the Runs column; do not compare them to complete cells.\n')
 P('Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Sessions ran in isolation (empty Claude Code config per session, checked by `harness/canary.py`). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.\n')
 P('Models: ' + ', '.join(f'`{ids[s]}`' for s in SLOTS) + '. All called through OpenRouter in Claude Code. Three models, small task sets, a few runs per task: **read every result as a pilot**.\n')
 
@@ -39,7 +42,7 @@ if q3:
             if not v: continue
             sub = [r for r in rs if r['slot'] == s and r['arm'] == a]
             used = sum(1 for r in sub if semanta_calls(r))
-            P(f"| {s} | {a} | {v['pass']}/{v['n']} | {pct(v['pass'], v['n'])} | {ci(v['pass'], v['n'])} | {v['wrong']} | {v['infra_fail']} | {used}/{len(sub)} | {v['mean_cost_usd']} | {v['mean_turns']} |")
+            P(f"| {s} | {a} | {v['pass']}/{v['n']}{'' if v['n'] == 20 else ' (of 20 planned)'} | {pct(v['pass'], v['n'])} | {ci(v['pass'], v['n'])} | {v['wrong']} | {v['infra_fail']} | {used}/{len(sub)} | {v['mean_cost_usd']} | {v['mean_turns']} |")
     def unit(arm):
         g = collections.defaultdict(list)
         for r in rs:

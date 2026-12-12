@@ -1,0 +1,92 @@
+# Semanta benchmark: consolidated report
+
+> **INTERIM.** Still running: pilot-20261213. Cells with fewer runs than planned are marked in the Runs column; do not compare them to complete cells.
+
+Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Sessions ran in isolation (empty Claude Code config per session, checked by `harness/canary.py`). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.
+
+Models: `anthropic/claude-sonnet-5.5`, `z-ai/glm-5.3-flash`, `deepseek/deepseek-v4.1-flash-1017`. All called through OpenRouter in Claude Code. Three models, small task sets, a few runs per task: **read every result as a pilot**.
+
+## Q3: does a version-pinned code graph help an agent call the right API version?
+
+Four tasks, two fictional packages (two majors each), source not in the workspace. Pass means the written call has the shape of the pinned major.
+
+Grading: the agent's file is executed against a stub of the package that records the call it receives (`harness/grade.py`, `classify_exec`). 141 of 160 runs were graded this way; the rest could not be run or made no call and fall back to a pattern match on the code.
+
+| Model | Arm | Pass | Rate | 95% interval | Wrong major | Failed | Runs calling a Semanta tool | $/run | Turns |
+|---|---|---|---|---|---|---|---|---|---|
+| sonnet-latest | a0-bare | 5/20 | 25% | 11 to 47% | 15 | 0 | 0/20 | 0.03 | 6.0 |
+| sonnet-latest | a1-grep | 10/20 | 50% | 30 to 70% | 10 | 0 | 0/20 | 0.0297 | 3.9 |
+| sonnet-latest | a2-semanta | 6/20 | 30% | 15 to 52% | 14 | 0 | 0/20 | 0.0331 | 3.8 |
+| sonnet-latest | a3-semanta-routing | 8/20 | 40% | 22 to 61% | 12 | 0 | 2/20 | 0.0374 | 4.0 |
+| glm-flash | a0-bare | 11/20 | 55% | 34 to 74% | 8 | 1 | 0/20 | 0.2349 | 13.2 |
+| glm-flash | a1-grep | 15/20 | 75% | 53 to 89% | 1 | 12 | 0/20 | 0.2644 | 10.8 |
+| glm-flash | a2-semanta | 6/6 (of 20 planned) | 100% | 61 to 100% | 0 | 1 | 1/6 | 0.2609 | 15.2 |
+| deepseek-flash | a0-bare | 8/20 | 40% | 22 to 61% | 1 | 11 | 0/20 | 0.6387 | 31.6 |
+| deepseek-flash | a1-grep | 12/14 (of 20 planned) | 86% | 60 to 96% | 0 | 5 | 0/14 | 0.262 | 14.6 |
+
+Paired over (model, task) units, 10,000 resamples, seed 1:
+
+| Comparison | Mean difference | 95% interval | Excludes zero |
+|---|---|---|---|
+| a1-grep minus a0-bare | +29 points | +10 to +48 | yes |
+| a2-semanta minus a1-grep | -3 points | -30 to +20 | no |
+| a3-semanta-routing minus a1-grep | -10 points | -45 to +25 | no |
+| a3-semanta-routing minus a2-semanta | +10 points | +0 to +30 | no |
+
+## Q1: code search on a repository the agent has checked out
+
+12 tasks on `caddyserver/certmagic` at a pinned commit (26 Go files, 11k lines). Each task describes a behavior in words; the answer is a file and a function. Pass needs both to be right.
+
+| Model | Arm | Pass | Rate | 95% interval | Right file only | Wrong | Unparsed | Runs calling a Semanta tool | $/run | Turns |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sonnet-latest | a1-grep | 23/24 | 96% | 80 to 99% | 1 | 0 | 0 | 0/24 | 0.027 | 4.0 |
+| glm-flash | a1-grep | 21/24 | 88% | 69 to 96% | 2 | 0 | 1 | 0/24 | 0.094 | 4.5 |
+| deepseek-flash | a1-grep | 24/24 | 100% | 86 to 100% | 0 | 0 | 0 | 0/24 | 0.138 | 5.7 |
+
+**Not run: a2-semanta, a3-semanta-routing.** The runner's preflight refused to start them because `find_similar` timed out on the hosted server (15 s, every project) on 2026-12-13. Without them Q1 measures the grep baseline only.
+
+
+The grep baseline already scores 68/72 (94%). On a repository this small the headroom for any search tool is under 6 points, so Q1 as built cannot show a large gain. A larger repository, or tasks that do not share vocabulary with the code, are needed.
+
+## Q2: does shared context carry a decision from one session to the next?
+
+Session 1 states a team decision containing a random string and asks for it to be saved. Session 2 is a new process asked to write code that follows the decision. Pass means the string is in the file. **fresh**: session 2 starts in a new checkout and session 1's directory is deleted, so only notes held outside the workspace survive. **same**: session 2 reuses the workspace, so a notes file also works.
+
+| Model | Arm | Condition | Pass | Rate | 95% interval | Session 1 called a Semanta tool | Session 2 called a Semanta tool |
+|---|---|---|---|---|---|---|---|
+| sonnet-latest | a1-grep | fresh | 0/6 | 0% | 0 to 39% | 0/6 | 0/6 |
+| sonnet-latest | a1-grep | same | 6/6 | 100% | 61 to 100% | 0/6 | 0/6 |
+| sonnet-latest | a3-semanta-routing | fresh | 0/6 | 0% | 0 to 39% | 0/6 | 6/6 |
+| sonnet-latest | a3-semanta-routing | same | 6/6 | 100% | 61 to 100% | 0/6 | 0/6 |
+| glm-flash | a1-grep | fresh | 0/6 | 0% | 0 to 39% | 0/6 | 0/6 |
+| glm-flash | a1-grep | same | 5/6 | 83% | 44 to 97% | 0/6 | 0/6 |
+| glm-flash | a3-semanta-routing | fresh | 4/6 | 67% | 30 to 90% | 5/6 | 6/6 |
+| glm-flash | a3-semanta-routing | same | 5/6 | 83% | 44 to 97% | 4/6 | 3/6 |
+| deepseek-flash | a1-grep | fresh | 0/6 | 0% | 0 to 39% | 0/6 | 0/6 |
+| deepseek-flash | a1-grep | same | 5/6 | 83% | 44 to 97% | 0/6 | 0/6 |
+| deepseek-flash | a3-semanta-routing | fresh | 6/6 | 100% | 61 to 100% | 6/6 | 6/6 |
+| deepseek-flash | a3-semanta-routing | same | 5/6 | 83% | 44 to 97% | 5/6 | 6/6 |
+
+The `fresh` row for an arm with no memory tool is the control: it should be near 0, and a high value would mean information is leaking between sessions.
+
+## What this does not show
+
+- Few tasks and few runs: intervals are wide, and a gap smaller than they are is not a finding.
+- Q3 and Q1 grade by pattern or answer match, not by running tests.
+- Three models through one gateway. OpenRouter may serve one slug from different upstream providers and the provider is not recorded per run.
+- The hosted Semanta server had a fault during this work: semantic search timed out for every project. Arms that depend on it were not run, and are listed as not run above.
+- Each benchmark session, before the fix, wrote handoff notes into the operator's Semanta org. Those are not part of any valid result but they exist.
+
+## Evidence
+
+| File | Lines | SHA-256 (first 12) |
+|---|---|---|
+| `runs/pilot-20261213/q3-deepseek-flash.jsonl` | 34 | 55d5f56c2937 |
+| `runs/pilot-20261213/q3-glm-flash.jsonl` | 46 | be86e1076a80 |
+| `runs/pilot-20261213/q3-sonnet-latest.jsonl` | 80 | b0434ca815cf |
+| `runs/q1-20261213/q1-deepseek-flash.jsonl` | 24 | 63b48d223417 |
+| `runs/q1-20261213/q1-glm-flash.jsonl` | 24 | 0691ffde17a4 |
+| `runs/q1-20261213/q1-sonnet-latest.jsonl` | 24 | 6de3bdeed6ed |
+| `runs/q2-20261213/q2-deepseek-flash.jsonl` | 24 | e5c72564d65a |
+| `runs/q2-20261213/q2-glm-flash.jsonl` | 24 | f1b793ad4ac9 |
+| `runs/q2-20261213/q2-sonnet-latest.jsonl` | 24 | 2e5b0778556d |

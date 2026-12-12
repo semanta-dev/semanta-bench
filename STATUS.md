@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-12. **There are no valid benchmark results in this repository yet.** The first pilot was retracted: see `invalid/hooks-contaminated-20261212/README.md`.
+Updated 2026-12-13. The first pilot was retracted (`invalid/hooks-contaminated-20261212/README.md`). Valid results are in `results/REPORT.md`: Q2 and Q1 (grep arm) are complete, the Q3 pilot is **interim** (Sonnet complete, GLM and DeepSeek still running).
 
 ## Built
 
@@ -14,11 +14,18 @@ Updated 2026-12-12. **There are no valid benchmark results in this repository ye
 | Q1 code search, 12 tasks on `caddyserver/certmagic` at a pinned commit | `tasks/q1/` |
 | Q2 shared context, 6 tasks, two workspace conditions, random per-run secret | `tasks/q2/`, `harness/run_q2.py` |
 | Grader (comments stripped), Wilson interval, paired bootstrap, report generator | `harness/` |
-| Tests | `tests/`, `make test` |
+| Tests (39) | `tests/`, `make test` |
+| Executed grader for Q3 (runs the agent's code against a stub package) | `harness/grade.py` |
 
 ## Known problem outside this repo
 
 `find_similar` and `find_similar_code` time out (15 s) on every project in the hosted org on 2026-12-12, while `search_symbols`, `get_definition`, `recall` and `get_project_structure` answer in under half a second. The runner's preflight refuses to start a Semanta arm on Q1 while this is true, so Q1 cannot test semantic search until it is fixed.
+
+## Findings so far (see the report for numbers and intervals)
+
+1. Q2: with no memory tool and a fresh checkout, 0 of 18 sessions found the decision (control holds). With Semanta notes and the routing block, 10 of 18. DeepSeek 6 of 6, GLM 4 of 6, Sonnet 0 of 6: Sonnet recalled every time but never saved.
+2. Q3: Sonnet called a Semanta tool in 2 of 40 Semanta-arm runs and shows no gain over grep.
+3. Q1: the grep baseline is near ceiling (68 of 72), so the task set leaves little room for a gain.
 
 ## Not built
 
