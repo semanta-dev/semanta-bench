@@ -1,0 +1,12 @@
+fatal: destination path '/home/jdziat/.cache/semanta-bench/certmagic-d8ba28fe036e' already exists and is not an empty directory.
+Traceback (most recent call last):
+  File "/home/jdziat/Code/jdziat/semanta/semanta-bench/harness/run.py", line 143, in <module>
+    main()
+  File "/home/jdziat/Code/jdziat/semanta/semanta-bench/harness/run.py", line 97, in main
+    src = repo_dir(a.family) if t["project"] == "@repo" else ROOT / "tasks" / a.family / t["project"]
+          ^^^^^^^^^^^^^^^^^^
+  File "/home/jdziat/Code/jdziat/semanta/semanta-bench/harness/run.py", line 22, in repo_dir
+    subprocess.run(["git", "clone", "-q", r["url"], str(cache)], check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', 'clone', '-q', 'https://github.com/caddyserver/certmagic.git', '/home/jdziat/.cache/semanta-bench/certmagic-d8ba28fe036e']' returned non-zero exit status 128.

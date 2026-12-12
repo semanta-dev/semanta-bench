@@ -1,6 +1,6 @@
 # Semanta benchmark program: design
 
-Status: draft for review. Nothing here has been run.
+Status: Q3 (version pinning) is built, tested and run at pilot scale. Q1, Q2 and Q4 are designed here and not yet built. See STATUS.md for what exists.
 
 ## Questions
 

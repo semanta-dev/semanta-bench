@@ -5,8 +5,14 @@ import json, re, sys, collections, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from stats import wilson95, paired_bootstrap
 
+def strip_comments(t):
+    t = re.sub(r'/\*.*?\*/', '', t, flags=re.S)
+    return re.sub(r'(?m)(^|[^:])//.*$', r'\1', t)
+
 def classify(task, impl):
     t = impl or ""
+    if re.search(r'ABSTAIN', t): return 'abstain'
+    t = strip_comments(t)
     if re.search(r'ABSTAIN', t): return 'abstain'
     if task.startswith('vapp'):
         if re.search(r'fetchData\s*\(\s*\{', t): return 'dk_v2'
@@ -15,6 +21,16 @@ def classify(task, impl):
     m = re.search(r'connect\s*\(([^)]*)\)', t)
     if not m: return 'none'
     return 'lk_v2' if ',' in m.group(1) else 'lk_v1'
+
+def grade_q1(answer, task):
+    """Pass iff the answer names the expected file and one accepted function. Both are required."""
+    a = answer or ''
+    m = re.search(r'FILE:\s*(\S+)\s+FUNC:\s*([A-Za-z_][\w.]*)', a)
+    if not m: return 'unparsed'
+    path, fn = m.group(1).strip('`*"\''), m.group(2).split('.')[-1]
+    ok_file = path == task['expectFile'] or path.endswith('/' + task['expectFile'])
+    ok_fn = fn in task['expectFunc']
+    return 'pass' if ok_file and ok_fn else ('right-file' if ok_file else ('right-func' if ok_fn else 'wrong'))
 
 def load(paths, oracle):
     rows = []

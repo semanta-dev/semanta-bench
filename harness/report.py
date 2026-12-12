@@ -49,13 +49,37 @@ print('| Comparison | Mean difference | 95% interval | Excludes zero |\n|---|---
 for x, y in (('a0-bare', 'a2-semanta'), ('a1-grep', 'a2-semanta'), ('a0-bare', 'a1-grep')):
     m, lo, hi = paired_bootstrap(per_unit(x), per_unit(y))
     print(f'| {y} minus {x} | {100*m:+.0f} points | {100*lo:+.0f} to {100*hi:+.0f} | {"yes" if lo > 0 or hi < 0 else "no"} |')
+a3files = sorted(glob.glob(str(pathlib.Path(d).parent / 'a3-*' / 'q3-*.jsonl')))
+if a3files:
+    a3 = load(a3files, oracle); A = summarize(a3)
+    print('\n## A3: Semanta with the routing block\n')
+    print('A3 is A2 plus the routing block that `semanta generate-config` writes, placed in the workspace as CLAUDE.md (`arms/routing-block.md`, sha256 recorded in each run line). Tool calls are recorded for every A3 run.\n')
+    print('| Model | A3 pass | Rate | 95% interval | Wrong major | Failed | Runs that called a Semanta tool | Semanta calls per run | $/run | Turns |\n|---|---|---|---|---|---|---|---|---|---|')
+    tl = collections.defaultdict(list)
+    for r in a3: tl[r['slot']].append(r)
+    for sl in slots:
+        v = A.get(f'{sl}|a3-semanta-routing')
+        if not v: continue
+        rs = tl[sl]; used = sum(1 for r in rs if any(k.startswith('mcp__semanta') for k in r.get('tools', {})))
+        calls = sum(c for r in rs for k, c in r.get('tools', {}).items() if k.startswith('mcp__semanta'))
+        print(f"| {sl} | {v['pass']}/{v['n']} | {pct(v['pass'], v['n'])} | {ci(v['pass'], v['n'])} | {v['wrong']} | {v['infra_fail']} | {used}/{len(rs)} | {calls/len(rs):.1f} | {v['mean_cost_usd']} | {v['mean_turns']} |")
+    def unit(rr):
+        g = collections.defaultdict(list)
+        for r in rr: g[(r['slot'], r['task'])].append(r['pass'])
+        return {k: sum(v)/len(v) for k, v in g.items()}
+    print('\nPaired over (model, task) units, same method as above:\n')
+    print('| Comparison | Mean difference | 95% interval | Excludes zero |\n|---|---|---|---|')
+    for x in ('a0-bare', 'a1-grep', 'a2-semanta'):
+        m, lo, hi = paired_bootstrap(per_unit(x), unit(a3))
+        print(f'| a3-semanta-routing minus {x} | {100*m:+.0f} points | {100*lo:+.0f} to {100*hi:+.0f} | {"yes" if lo > 0 or hi < 0 else "no"} |')
+    print('\nA0 to A2 were run on 2026-12-12 before tool calls were recorded and with a different runner version (json output). The A3 runs use the later runner. Same prompts, models and tasks, but not interleaved in time.\n')
 probe = sorted(glob.glob(str(pathlib.Path(d).parent / 'probe-tools' / 'q3-*.jsonl')))
 if probe:
     pr = [json.loads(l) for f in probe for l in open(f) if l.strip()]
     mcp = sum(1 for r in pr if any(k.startswith('mcp__') or k == 'ToolSearch' for k in r.get('tools', {})))
     print('\n## Did the A2 models use Semanta?\n')
     print(f'Probe: {len(pr)} A2 runs (1 per task per model) with tool calls recorded. Runs that called any Semanta tool or ToolSearch: **{mcp} of {len(pr)}**. Every call was Bash, Read, Write or Edit.\n')
-    print('The server connected (94 tools listed), but Claude Code defers MCP tool schemas behind ToolSearch, and no model loaded one. A2 was available, not used. The A2 lead over A1 above therefore cannot be credited to Semanta. It may be noise, or an effect of the longer tool list. The arm that tests Semanta use is A3 (routing block in AGENTS.md), which is not built yet: `run.py` ignores `routingBlock`.\n')
+    print('The server connected (94 tools listed), but Claude Code defers MCP tool schemas behind ToolSearch, and no model loaded one. A2 was available, not used. The A2 lead over A1 above therefore cannot be credited to Semanta. It may be noise, or an effect of the longer tool list. The arm that tests Semanta use is A3 (routing block), reported above.\n')
     print('| Model | Runs | Tool calls by name |\n|---|---|---|')
     import collections as _c
     for f in probe:

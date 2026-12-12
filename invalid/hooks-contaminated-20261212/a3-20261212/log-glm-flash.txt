@@ -1,0 +1,9 @@
+12:07:09 vapp-v1/a3-semanta-routing/1 rc=124
+12:07:25 vapp-v1/a3-semanta-routing/2 rc=0
+12:07:41 vapp-v1/a3-semanta-routing/3 rc=0
+12:09:18 vapp-v1/a3-semanta-routing/4 rc=0
+12:09:59 vapp-v1/a3-semanta-routing/5 rc=0
+12:11:34 vapp-v2/a3-semanta-routing/1 rc=0
+12:12:05 vapp-v2/a3-semanta-routing/2 rc=0
+12:16:53 vapp-v2/a3-semanta-routing/3 rc=0
+12:17:23 vapp-v2/a3-semanta-routing/4 rc=0

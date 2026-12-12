@@ -1,0 +1,9 @@
+{
+ "name": "certmagic",
+ "url": "https://github.com/caddyserver/certmagic.git",
+ "commit": "d8ba28fe036ee60901a18cd8bab4d8efad6ad274",
+ "license": "Apache-2.0",
+ "semantaProject": "bench-q1-certmagic",
+ "semantaProjectId": "bd4a2a73-2f08-54cc-9882-88c93605d2c6",
+ "note": "Cloned at this commit with .git removed. The same files are ingested in the Semanta org as the project above."
+}

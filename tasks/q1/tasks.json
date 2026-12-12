@@ -1,0 +1,110 @@
+[
+ {
+  "id": "q1-private-ip",
+  "project": "@repo",
+  "prompt": "Find the function that decides whether a network address belongs to a private or internal range. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "certificates.go",
+  "expectFunc": [
+   "isInternalIP"
+  ]
+ },
+ {
+  "id": "q1-dns-propagate",
+  "project": "@repo",
+  "prompt": "Find the function that checks whether a verification record has spread to the authoritative DNS servers, or to any one of a set of fallback resolvers. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "dnsutil.go",
+  "expectFunc": [
+   "checkDNSPropagation"
+  ]
+ },
+ {
+  "id": "q1-rate-wait",
+  "project": "@repo",
+  "prompt": "Find the method that blocks the caller until another event is permitted by a sliding-window limiter, and gives up with an error if the context is cancelled. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "ratelimiter.go",
+  "expectFunc": [
+   "Wait"
+  ]
+ },
+ {
+  "id": "q1-save-account",
+  "project": "@repo",
+  "prompt": "Find the function that writes an account's details and private key to storage without registering the account anywhere. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "account.go",
+  "expectFunc": [
+   "saveAccount"
+  ]
+ },
+ {
+  "id": "q1-handshake-close",
+  "project": "@repo",
+  "prompt": "Find the function that finishes a TLS handshake on an incoming connection and then closes it. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "solvers.go",
+  "expectFunc": [
+   "handleConn"
+  ]
+ },
+ {
+  "id": "q1-lockfile",
+  "project": "@repo",
+  "prompt": "Find the function that creates a lock file atomically so only one process wins. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "filestorage.go",
+  "expectFunc": [
+   "createLockfile"
+  ]
+ },
+ {
+  "id": "q1-home-dir",
+  "project": "@repo",
+  "prompt": "Find the function that guesses the current user's home directory from environment variables and falls back to the current directory. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "filestorage.go",
+  "expectFunc": [
+   "homeDir"
+  ]
+ },
+ {
+  "id": "q1-ocsp-fresh",
+  "project": "@repo",
+  "prompt": "Find the function that reports whether a stored revocation-status response is recent enough that fetching a new one is not needed. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "ocsp.go",
+  "expectFunc": [
+   "freshOCSP"
+  ]
+ },
+ {
+  "id": "q1-all-matching",
+  "project": "@repo",
+  "prompt": "Find the method that returns every cached certificate that could serve a given server name, counting both exact matches and wildcard matches. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "cache.go",
+  "expectFunc": [
+   "AllMatchingCertificates"
+  ]
+ },
+ {
+  "id": "q1-port-open",
+  "project": "@repo",
+  "prompt": "Find the function that connects to a TCP address only to see whether the port is open, with a short timeout. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "solvers.go",
+  "expectFunc": [
+   "dialTCPSocket"
+  ]
+ },
+ {
+  "id": "q1-renew-ready",
+  "project": "@repo",
+  "prompt": "Find the method that says whether a name may attempt renewal now, given that earlier attempts may have failed and need a pause. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "async.go",
+  "expectFunc": [
+   "readyFor"
+  ]
+ },
+ {
+  "id": "q1-pem-to-cert",
+  "project": "@repo",
+  "prompt": "Find the function that turns a certificate bundle and a private key, both as encoded text, into a certificate object with its metadata filled in from parsing. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "certificates.go",
+  "expectFunc": [
+   "makeCertificate"
+  ]
+ }
+]
