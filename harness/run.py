@@ -59,6 +59,21 @@ def model_env(slot):
         env[v] = slot["id"]
     return env
 
+FAMILY_PREFLIGHT = {
+    "q1": ("find_similar", {"query": "benchmark preflight", "limit": 1}),
+    "q3": ("search_symbols", {"query": "fetchData", "limit": 1}),
+}
+
+def done_keys(path):
+    """(task, run) pairs already recorded in an output file, so an interrupted arm resumes instead of repeating paid runs."""
+    keys = set()
+    p = pathlib.Path(path)
+    if p.exists():
+        for l in open(p):
+            if l.strip():
+                r = json.loads(l); keys.add((r["task"], r["arm"], r["run"]))
+    return keys
+
 def preflight(arm, tool="find_similar", args=None):
     """A Semanta arm refuses to start unless semantic search answers. A run against a down tool measures the outage, not the tool."""
     if not arm["mcp"].startswith("env:"):
@@ -125,10 +140,16 @@ def main():
     if a.dry_run:
         print(f"{a.arm} on {a.family}: {len(tasks)} tasks x {a.runs} runs = {total} runs; first command:")
         print(" ".join(cmd(arm, tasks[0]["prompt"][:40] + "...", slot["id"], a.max_turns))); return
-    if not a.skip_preflight: preflight(arm)
     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
+    have = done_keys(out)
+    if all((t["id"], a.arm, i) in have for t in tasks for i in range(1, a.runs + 1)):
+        print(f"{a.arm}: every run already recorded in {out}; nothing to do"); return
+    if not a.skip_preflight:
+        tool, targs = FAMILY_PREFLIGHT.get(a.family, FAMILY_PREFLIGHT["q1"]); preflight(arm, tool, targs)
     for t in tasks:
         for i in range(1, a.runs + 1):
+            if (t["id"], a.arm, i) in have:
+                continue
             ws = tempfile.mkdtemp(prefix="bench-ws-")
             src = repo_dir(a.family) if t["project"] == "@repo" else ROOT / "tasks" / a.family / t["project"]
             shutil.copytree(src, ws, dirs_exist_ok=True)

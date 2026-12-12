@@ -113,6 +113,16 @@ class Runner(unittest.TestCase):
         with self.assertRaises(SystemExit): run.load_slot("no-such-slot")
 
 
+class Resume(unittest.TestCase):
+    def test_done_keys_reads_recorded_runs(self):
+        f = tempfile.mktemp(suffix=".jsonl")
+        open(f, "w").write(json.dumps({"task": "t1", "arm": "a1-grep", "run": 2}) + "\n\n" + json.dumps({"task": "t2", "arm": "a1-grep", "run": 1}) + "\n")
+        self.assertEqual(run.done_keys(f), {("t1", "a1-grep", 2), ("t2", "a1-grep", 1)})
+        self.assertEqual(run.done_keys(f + ".missing"), set())
+    def test_each_family_preflights_the_tool_it_depends_on(self):
+        self.assertEqual(run.FAMILY_PREFLIGHT["q3"][0], "search_symbols"); self.assertEqual(run.FAMILY_PREFLIGHT["q1"][0], "find_similar")
+
+
 class Q2Isolation(unittest.TestCase):
     def _run(self, cond):
         import run_q2

@@ -18,3 +18,11 @@
 12:32:28 lapp-v2/a0-bare/3 rc=0
 12:33:12 lapp-v2/a0-bare/4 rc=0
 12:33:26 lapp-v2/a0-bare/5 rc=0
+12:38:26 vapp-v1/a1-grep/1 rc=124
+12:39:07 vapp-v1/a1-grep/2 rc=0
+12:44:07 vapp-v1/a1-grep/3 rc=124
+12:48:02 vapp-v1/a1-grep/4 rc=0
+12:52:25 vapp-v1/a1-grep/5 rc=0
+12:57:26 vapp-v2/a1-grep/1 rc=124
+13:02:26 vapp-v2/a1-grep/2 rc=124
+13:03:41 vapp-v2/a1-grep/3 rc=143

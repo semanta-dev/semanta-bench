@@ -31,3 +31,15 @@
 12:35:02 lapp-v1/a1-grep/1 rc=0
 12:35:26 lapp-v1/a1-grep/2 rc=0
 12:35:41 lapp-v1/a1-grep/3 rc=0
+12:35:58 lapp-v1/a1-grep/4 rc=0
+12:36:14 lapp-v1/a1-grep/5 rc=0
+12:36:23 lapp-v2/a1-grep/1 rc=0
+12:36:38 lapp-v2/a1-grep/2 rc=0
+12:36:54 lapp-v2/a1-grep/3 rc=0
+12:39:32 lapp-v2/a1-grep/4 rc=0
+12:39:46 lapp-v2/a1-grep/5 rc=0
+preflight failed after 15s: find_similar did not answer (error: find_similar: Post "https://api.semanta.dev/v1/mcp": context deadline exceeded). Not starting arm a2-semanta. Use --skip-preflight only to record an outage run.
+FAILED sonnet-latest/a2-semanta
+preflight failed after 15s: find_similar did not answer (error: find_similar: Post "https://api.semanta.dev/v1/mcp": context deadline exceeded). Not starting arm a3-semanta-routing. Use --skip-preflight only to record an outage run.
+FAILED sonnet-latest/a3-semanta-routing
+SLOT DONE sonnet-latest

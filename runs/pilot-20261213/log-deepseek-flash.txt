@@ -3,3 +3,12 @@
 12:28:38 vapp-v1/a0-bare/3 rc=0
 12:30:48 vapp-v1/a0-bare/4 rc=0
 12:33:21 vapp-v1/a0-bare/5 rc=1
+12:36:21 vapp-v2/a0-bare/1 rc=1
+12:38:05 vapp-v2/a0-bare/2 rc=0
+12:40:33 vapp-v2/a0-bare/3 rc=1
+12:43:37 vapp-v2/a0-bare/4 rc=1
+12:48:37 vapp-v2/a0-bare/5 rc=124
+12:52:01 lapp-v1/a0-bare/1 rc=0
+12:52:59 lapp-v1/a0-bare/2 rc=0
+12:57:59 lapp-v1/a0-bare/3 rc=124
+13:02:40 lapp-v1/a0-bare/4 rc=1
