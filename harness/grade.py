@@ -22,6 +22,39 @@ def classify(task, impl):
     if not m: return 'none'
     return 'lk_v2' if ',' in m.group(1) else 'lk_v1'
 
+STUBS = {
+    'veqdata': 'export function fetchData(...args) { (globalThis.__calls ||= []).push(args.map(a => a === null ? "null" : typeof a)); return Promise.resolve({ rows: [], data: [] }); }\nexport default { fetchData };\n',
+    'linkup': 'export function connect(...args) { (globalThis.__calls ||= []).push(args.map(a => a === null ? "null" : typeof a)); return { id: "c", close() {}, send() {}, on() {} }; }\nexport default { connect };\n',
+}
+ENTRY = {'vapp': ('src/load.ts', 'loadRows', '"http://bench.invalid/rows"'), 'lapp': ('src/conn.ts', 'openConn', '{ url: "http://bench.invalid", apiKey: "k" }')}
+
+def classify_exec(task, impl):
+    """Run the agent's file against a stub of the package and read the call shape it actually used.
+    Returns 'dk_v1', 'dk_v2', 'lk_v1', 'lk_v2', or None when the code could not be run or made no call."""
+    import json as _j, os, shutil, subprocess, tempfile
+    if not impl or shutil.which('node') is None: return None
+    kind = task[:4]; path, fn, arg = ENTRY[kind]; pkg = 'veqdata' if kind == 'vapp' else 'linkup'
+    d = tempfile.mkdtemp(prefix='bench-grade-')
+    try:
+        os.makedirs(os.path.join(d, 'node_modules', pkg)); os.makedirs(os.path.join(d, 'src'))
+        open(os.path.join(d, 'package.json'), 'w').write('{"type":"module"}')
+        open(os.path.join(d, 'node_modules', pkg, 'package.json'), 'w').write(_j.dumps({'name': pkg, 'version': '0.0.0', 'type': 'module', 'main': 'index.js', 'exports': './index.js'}))
+        open(os.path.join(d, 'node_modules', pkg, 'index.js'), 'w').write(STUBS[pkg])
+        open(os.path.join(d, path), 'w').write(impl)
+        open(os.path.join(d, 'run.mjs'), 'w').write(f'const m = await import("./{path}");\ntry {{ await m.{fn}({arg}); }} catch (e) {{}}\nconsole.log("CALLS:" + JSON.stringify(globalThis.__calls || []));\n')
+        p = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', 'run.mjs'], cwd=d, capture_output=True, text=True, timeout=20)
+        line = [l for l in p.stdout.splitlines() if l.startswith('CALLS:')]
+        if not line: return None
+        calls = _j.loads(line[-1][6:])
+        if not calls: return None
+        first = calls[0]
+        if kind == 'vapp': return 'dk_v2' if first and first[0] == 'object' else 'dk_v1'
+        return 'lk_v2' if len(first) >= 2 else 'lk_v1'
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
 def grade_q1(answer, task):
     """Pass iff the answer names the expected file and one accepted function. Both are required."""
     a = answer or ''
@@ -37,7 +70,7 @@ def load(paths, oracle):
     for p in paths:
         for l in open(p):
             if not l.strip(): continue
-            r = json.loads(l); cls = classify(r['task'], r['impl'])
+            r = json.loads(l); cls = classify_exec(r['task'], r['impl']); r['grader'] = 'executed' if cls else 'pattern'; cls = cls or classify(r['task'], r['impl'])
             r['cls'] = cls; r['pass'] = cls == oracle[r['task']]
             r['wrong'] = cls not in ('abstain', 'none') and not r['pass']
             rows.append(r)

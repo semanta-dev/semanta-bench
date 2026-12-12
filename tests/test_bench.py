@@ -31,6 +31,26 @@ class Classifier(unittest.TestCase):
             self.assertNotEqual(grade.classify(t["id"], starter), t["oracle"], f"starter of {t['id']} must not already pass")
 
 
+@unittest.skipUnless(__import__('shutil').which('node'), 'node not installed')
+class ExecGrader(unittest.TestCase):
+    def test_cast_call_is_graded(self):
+        self.assertEqual(grade.classify_exec("vapp-v1", 'import { fetchData } from "veqdata";\nexport async function loadRows(e: string) { return (fetchData as any)(e); }'), "dk_v1")
+    def test_object_call_is_v2(self):
+        self.assertEqual(grade.classify_exec("vapp-v2", 'import { fetchData } from "veqdata";\nexport async function loadRows(e: string) { return fetchData({ url: e }); }'), "dk_v2")
+    def test_alias_and_wrapper(self):
+        self.assertEqual(grade.classify_exec("vapp-v1", 'import { fetchData as f } from "veqdata";\nconst go = (u: string) => f(u);\nexport async function loadRows(e: string) { return go(e); }'), "dk_v1")
+    def test_comment_only_makes_no_call(self):
+        self.assertIsNone(grade.classify_exec("vapp-v1", '// fetchData(url)\nexport async function loadRows(e: string) { return []; }'))
+    def test_connect_arity(self):
+        self.assertEqual(grade.classify_exec("lapp-v1", 'import { connect } from "linkup";\nexport function openConn(c: {url: string; apiKey: string}) { return connect(c.url); }'), "lk_v1")
+        self.assertEqual(grade.classify_exec("lapp-v2", 'import { connect } from "linkup";\nexport function openConn(c: {url: string; apiKey: string}) { return connect(c.url, c.apiKey); }'), "lk_v2")
+    def test_broken_code_returns_none_not_a_guess(self):
+        self.assertIsNone(grade.classify_exec("vapp-v1", 'export async function loadRows( {{{'))
+    def test_executed_and_pattern_agree_on_plain_code(self):
+        code = 'import { fetchData } from "veqdata";\nexport async function loadRows(e: string) { return fetchData(e); }'
+        self.assertEqual(grade.classify_exec("vapp-v1", code), grade.classify("vapp-v1", code))
+
+
 class Stats(unittest.TestCase):
     def test_wilson_known_values(self):
         lo, hi = stats.wilson95(10, 10); self.assertAlmostEqual(lo, 0.722, 3); self.assertEqual(hi, 1.0)
