@@ -24,7 +24,7 @@ Updated 2026-12-13. The first pilot was retracted (`invalid/hooks-contaminated-2
 ## Findings so far (see the report for numbers and intervals)
 
 1. Q2: with no memory tool and a fresh checkout, 0 of 18 sessions found the decision (control holds). With Semanta notes and the routing block, 10 of 18. DeepSeek 6 of 6, GLM 4 of 6, Sonnet 0 of 6: Sonnet recalled every time but never saved.
-2. Q3: Sonnet called a Semanta tool in 2 of 40 Semanta-arm runs and shows no gain over grep.
+2. Q3 (interim): a shell beats no shell (+25 points, interval +8 to +43). Semanta over grep: 0 points (interval -18 to +18). Sonnet called a Semanta tool in 2 of 40 Semanta-arm runs, GLM in 20 of 40, DeepSeek in 2 of 20 so far. The +13 lead for Semanta in the retracted pilot did not reproduce.
 3. Q1: the grep baseline is near ceiling (68 of 72), so the task set leaves little room for a gain.
 
 ## Not built

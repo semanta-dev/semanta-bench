@@ -10,7 +10,7 @@ Models: `anthropic/claude-sonnet-5.5`, `z-ai/glm-5.3-flash`, `deepseek/deepseek-
 
 Four tasks, two fictional packages (two majors each), source not in the workspace. Pass means the written call has the shape of the pinned major.
 
-Grading: the agent's file is executed against a stub of the package that records the call it receives (`harness/grade.py`, `classify_exec`). 141 of 160 runs were graded this way; the rest could not be run or made no call and fall back to a pattern match on the code.
+Grading: the agent's file is executed against a stub of the package that records the call it receives (`harness/grade.py`, `classify_exec`). 191 of 221 runs were graded this way; the rest could not be run or made no call and fall back to a pattern match on the code.
 
 | Model | Arm | Pass | Rate | 95% interval | Wrong major | Failed | Runs calling a Semanta tool | $/run | Turns |
 |---|---|---|---|---|---|---|---|---|---|
@@ -20,18 +20,21 @@ Grading: the agent's file is executed against a stub of the package that records
 | sonnet-latest | a3-semanta-routing | 8/20 | 40% | 22 to 61% | 12 | 0 | 2/20 | 0.0374 | 4.0 |
 | glm-flash | a0-bare | 11/20 | 55% | 34 to 74% | 8 | 1 | 0/20 | 0.2349 | 13.2 |
 | glm-flash | a1-grep | 15/20 | 75% | 53 to 89% | 1 | 12 | 0/20 | 0.2644 | 10.8 |
-| glm-flash | a2-semanta | 6/6 (of 20 planned) | 100% | 61 to 100% | 0 | 1 | 1/6 | 0.2609 | 15.2 |
+| glm-flash | a2-semanta | 15/20 | 75% | 53 to 89% | 3 | 4 | 7/20 | 0.3337 | 15.9 |
+| glm-flash | a3-semanta-routing | 16/20 | 80% | 58 to 92% | 1 | 5 | 13/20 | 0.4188 | 14.6 |
 | deepseek-flash | a0-bare | 8/20 | 40% | 22 to 61% | 1 | 11 | 0/20 | 0.6387 | 31.6 |
-| deepseek-flash | a1-grep | 12/14 (of 20 planned) | 86% | 60 to 96% | 0 | 5 | 0/14 | 0.262 | 14.6 |
+| deepseek-flash | a1-grep | 14/20 | 70% | 48 to 85% | 0 | 9 | 0/20 | 0.2191 | 12.2 |
+| deepseek-flash | a2-semanta | 18/20 | 90% | 70 to 97% | 0 | 5 | 2/20 | 0.3379 | 16.2 |
+| deepseek-flash | a3-semanta-routing | 1/1 (of 20 planned) | 100% | 21 to 100% | 0 | 0 | 0/1 | 0.3116 | 14.0 |
 
 Paired over (model, task) units, 10,000 resamples, seed 1:
 
 | Comparison | Mean difference | 95% interval | Excludes zero |
 |---|---|---|---|
-| a1-grep minus a0-bare | +29 points | +10 to +48 | yes |
-| a2-semanta minus a1-grep | -3 points | -30 to +20 | no |
-| a3-semanta-routing minus a1-grep | -10 points | -45 to +25 | no |
-| a3-semanta-routing minus a2-semanta | +10 points | +0 to +30 | no |
+| a1-grep minus a0-bare | +25 points | +8 to +43 | yes |
+| a2-semanta minus a1-grep | -0 points | -18 to +18 | no |
+| a3-semanta-routing minus a1-grep | -0 points | -18 to +16 | no |
+| a3-semanta-routing minus a2-semanta | +9 points | -2 to +22 | no |
 
 ## Q1: code search on a repository the agent has checked out
 
@@ -81,8 +84,8 @@ The `fresh` row for an arm with no memory tool is the control: it should be near
 
 | File | Lines | SHA-256 (first 12) |
 |---|---|---|
-| `runs/pilot-20261213/q3-deepseek-flash.jsonl` | 34 | 55d5f56c2937 |
-| `runs/pilot-20261213/q3-glm-flash.jsonl` | 46 | be86e1076a80 |
+| `runs/pilot-20261213/q3-deepseek-flash.jsonl` | 61 | 39f2a43c9a19 |
+| `runs/pilot-20261213/q3-glm-flash.jsonl` | 80 | f3acf8a98144 |
 | `runs/pilot-20261213/q3-sonnet-latest.jsonl` | 80 | b0434ca815cf |
 | `runs/q1-20261213/q1-deepseek-flash.jsonl` | 24 | 63b48d223417 |
 | `runs/q1-20261213/q1-glm-flash.jsonl` | 24 | 0691ffde17a4 |
