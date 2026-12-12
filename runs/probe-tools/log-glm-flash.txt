@@ -1,0 +1,4 @@
+11:23:03 vapp-v1/a2-semanta/1 rc=0
+11:24:01 vapp-v2/a2-semanta/1 rc=0
+11:24:41 lapp-v1/a2-semanta/1 rc=0
+11:25:39 lapp-v2/a2-semanta/1 rc=0

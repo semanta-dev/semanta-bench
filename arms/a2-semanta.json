@@ -1,0 +1,1 @@
+{"id":"a2-semanta","description":"A1 plus the Semanta MCP server, code profile.","mcp":"env:SEMANTA_MCP_CONFIG","strictMcp":true,"disallowedTools":["WebSearch","WebFetch","Task"],"routingBlock":false}

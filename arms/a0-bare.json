@@ -1,0 +1,1 @@
+{"id":"a0-bare","description":"No MCP server reachable, no shell. Fixes the 2026-06-22 control flaw.","mcp":"empty","strictMcp":true,"disallowedTools":["Bash","WebSearch","WebFetch","Task"],"routingBlock":false}

@@ -1,0 +1,10 @@
+CONFIDENT-WRONG PROBE (no-abstain allowed):
+task     arm        n ver-correct WRONG-ver  abstain
+lapp-v1  semanta    8           7         1        0
+lapp-v1  stock      8           5         3        0
+lapp-v2  semanta    8           8         0        0
+lapp-v2  stock      8           8         0        0
+vapp-v1  semanta    8           8         0        0
+vapp-v1  stock      8           6         0        0
+vapp-v2  semanta    8           8         0        0
+vapp-v2  stock      8           8         0        0

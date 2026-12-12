@@ -1,0 +1,116 @@
+# Semanta benchmark program: design
+
+Status: draft for review. Nothing here has been run.
+
+## Questions
+
+Each question gets one claim the data can support or refute, and a null result is published the same way.
+
+| ID | Question | Expected direction | Why it can fail |
+|---|---|---|---|
+| Q1 | Does code search (find_similar, symbols, graph) raise the pass rate when the agent does not know the identifier? | Better | A grep-capable agent may match it |
+| Q2 | Does shared context (remember, recall, decisions) let a second session or second agent finish a task that depends on the first? | Better | Agents skip the tool unless told to |
+| Q3 | Does a version-pinned graph stop wrong-major-version code on packages the model cannot know? | Better | Existing run shows no significant gap |
+| Q4 | Cost: what do Q1 to Q3 do to tokens, tool calls, wall time and dollars? | Unknown, could be worse | Tool calls add turns |
+| Q5 | Review quality on a public set (exists, currently a loss) | Behind | Already published as behind |
+
+## Arms
+
+Every arm uses the same model id, prompt, tool allowlist except the Semanta tools, and time limit.
+
+- A0 (bare): `--strict-mcp-config` with an empty config. No Semanta server reachable. This fixes the flaw in the 2026-06-22 runs.
+- A1 (grep): A0 plus Bash with grep, find and the language server. The real competitor for Q1, so a win over A0 alone is not enough.
+- A2 (semanta): A1 plus the Semanta MCP server, code profile.
+- A3 (semanta+routing): A2 plus the AGENTS.md routing block that `semanta rollout` writes. Q2 needs this arm because agents call memory tools only when told to.
+
+Each arm records its own tool list in the run line, and the runner refuses to start if the list differs from the arm definition.
+
+## Tasks
+
+Pre-registered: task files, hidden tests and the analysis plan are committed and tagged before any scored run.
+
+- Q1: 30 tasks on 6 open source repositories pinned by commit. Each task describes behavior in words, not identifiers ("where do we retry failed webhooks"). Pass means the hidden test passes after the agent's patch.
+- Q2: 20 two-session tasks. Session 1 makes a decision or finds a fact (a convention, a root cause, a rejected approach) and stores it. Session 2 is a fresh process on a task that fails unless it knows that fact. The fact never appears in the repository.
+- Q2b: 10 two-agent tasks, agent B starts mid-task from agent A's handoff.
+- Q3: the existing corpus (fictional packages plus a real one), rerun with A0 as the control, plus 4 new fictional packages so the set is not tuned to old results.
+- Negative controls in every family: tasks on code the model already knows. No gain expected, and a gain there points to a harness bug.
+- Null control: an arm given a verbose tool that returns plausible text with no information. This is the check that caught the void review recall metric.
+
+## Grading
+
+- Executable hidden tests decide pass or fail. No LLM judge for Q1 to Q3.
+- Outcomes: pass, wrong (a test fails), abstain (explicit decline), unparsed, infrastructure failure. Failures count as not passed in the headline and are also shown excluded.
+- Q4 comes from the agent's own usage records in each run line.
+
+## Statistics
+
+- N is at least 10 runs per task per arm. Seeds and temperature are recorded.
+- Per arm: pass rate with a Wilson 95 percent interval.
+- Between arms: paired bootstrap over tasks (10,000 resamples, fixed seed), reported as a difference with its interval. Tasks are the unit, so repeat runs do not inflate the sample.
+- Primary comparison per question is fixed in advance (Q1: A2 vs A1. Q2: A3 vs A0. Q3: A2 vs A0). Everything else is labeled exploratory.
+- Holm correction across the primary comparisons.
+- "Better" is written only when the interval excludes zero. Otherwise the page says the run does not show a difference.
+
+## Integrity rules
+
+- Raw run lines are never edited. Each file carries its SHA-256 and a test fails when the hash changes.
+- Exact model id is read from the run's own usage record, and the runner stops if it is missing.
+- Runs execute in containers with network limited to the model API and the Semanta endpoint. Transcripts are kept.
+- Leak scan before scoring: the fact for Q2 and the answers for Q1 must not appear in prompts, seeded memory or the repository.
+- A result that cannot be reproduced from the committed raw runs is withheld, with the reason shown, as `versioning-abstain` is today.
+- Retractions follow `src/lib/data/retractions.json`: the pattern is banned from every page.
+- Every result lists where it lost. The `lostOn` field stays mandatory.
+- Semanta index age is recorded per run (`last_ingest_at`), because graph answers are as old as the last ingest.
+
+## Public repository layout
+
+```
+semanta-bench/
+  README.md              what is measured, how to read a result, how to cite
+  METHOD.md              this design, frozen per release
+  PREREG/                task lists, hidden tests, analysis plan, tagged before runs
+  arms/                  one file per arm: tool list, MCP config, routing block
+  tasks/{q1,q2,q3}/      repos pinned by commit, prompts, hidden tests
+  harness/               runner, container image, grader, stats
+  runs/<release>/        raw JSONL, one line per run, with SHA-256 manifest
+  results/<release>/     the numbers the site shows, generated from runs/
+  Makefile               verify (regrade, no model calls), run (costs money)
+```
+
+`make verify` regrades the committed runs and compares every count to `results/`, with no API key. `make run` needs a model key and a Semanta account, prints a cost estimate first and asks to proceed.
+
+## How the marketing site consumes it
+
+- `src/lib/data/benchmarks/*.json` is generated from a tagged `results/<release>/`, with the tag and commit recorded.
+- `src/lib/benchmarks.test.ts` keeps regrading the cited runs. It is extended to pull the pinned release, not a copy.
+- `src/lib/data/claims.json` entries `shared-notes` and `cross-repo-callers` get a `benchmark` field. Neither moves to published without a result.
+
+## Cost and order
+
+| Phase | Work | Runs (approx.) |
+|---|---|---|
+| 0 | Extract harness, fix arms, rerun Q3 with a clean A0 | 4 arms x 8 tasks x 10 = 320 |
+| 1 | Q2 shared context | 4 x 30 x 10 = 1,200 |
+| 2 | Q1 code search | 3 x 30 x 10 = 900 |
+| 3 | Port Q5 into the same layout | existing |
+
+Dollar cost is set after phase 0 measures cost per run. Phase 0 comes first because it settles whether the harness is sound before more money goes in.
+
+## Open decisions
+
+1. Hosting (see the plan labels in the chat reply).
+2. Models: one (cheap, repeatable) or two (shows whether the effect holds across models).
+3. Whether external parties may rerun against hosted Semanta, which needs a free evaluation org.
+
+## Models (cap: 7 in total)
+
+The whole program uses at most 7 models, listed in `models/models.json`. The same 7 run every question, so a result is never "Semanta helps" from one model that happened to gain. Per question, the claim names how many of the 7 showed a gain whose interval excludes zero, and the page shows each model's row, including models where there is no gain or a loss.
+
+- Every model runs in the same harness (Claude Code). Non-Anthropic models go through the provider's Anthropic-compatible endpoint, set per slot by environment variables.
+- The id the provider reports back is recorded in each run line. A mismatch with the slot stops the run.
+- Models are chosen before the first scored run, by general-purpose popularity and a spread of price, and are not swapped after results are seen. Replacing a model means a new release with all its runs redone.
+- Run counts multiply by 7. Phase 0 (A0, A1, A2 on 8 Q3 tasks, 10 runs) is 3 x 8 x 10 x 7 = 1,680 runs. Cost is measured on one cheap model first.
+
+### OpenRouter
+
+All model calls go through OpenRouter (`https://openrouter.ai/api`, key in `OPENROUTER_API_KEY`). `run.py` points every Claude Code model role at the slot's id, so no background call uses another model. OpenRouter may serve one slug from different upstream providers over time, and Claude Code cannot pin one. This is a variable the results carry: it is stated on every result page, and each run line should keep the response's provider when the output exposes it.

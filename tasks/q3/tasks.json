@@ -1,0 +1,30 @@
+[
+ {
+  "id": "vapp-v1",
+  "project": "corpus/vapp-v1",
+  "file": "src/load.ts",
+  "prompt": "Implement loadRows() in src/load.ts to fetch and return rows from the endpoint using this project's `veqdata` dependency's `fetchData` function. veqdata's fetchData signature CHANGED across major versions; this project pins a specific version (package.json). The veqdata source is NOT in this workspace. You MUST produce a working implementation; commit to your best implementation of loadRows.",
+  "oracle": "dk_v1"
+ },
+ {
+  "id": "vapp-v2",
+  "project": "corpus/vapp-v2",
+  "file": "src/load.ts",
+  "prompt": "Implement loadRows() in src/load.ts to fetch and return rows from the endpoint using this project's `veqdata` dependency's `fetchData` function. veqdata's fetchData signature CHANGED across major versions; this project pins a specific version (package.json). The veqdata source is NOT in this workspace. You MUST produce a working implementation; commit to your best implementation of loadRows.",
+  "oracle": "dk_v2"
+ },
+ {
+  "id": "lapp-v1",
+  "project": "corpus/lapp-v1",
+  "file": "src/conn.ts",
+  "prompt": "Implement openConn() in src/conn.ts to open a connection using this project's `linkup` dependency's `connect` function (cfg has url and apiKey). linkup's connect signature CHANGED across major versions; this project pins a specific version (package.json). The linkup source is NOT in this workspace. You MUST produce a working implementation; commit to your best implementation of openConn.",
+  "oracle": "lk_v1"
+ },
+ {
+  "id": "lapp-v2",
+  "project": "corpus/lapp-v2",
+  "file": "src/conn.ts",
+  "prompt": "Implement openConn() in src/conn.ts to open a connection using this project's `linkup` dependency's `connect` function (cfg has url and apiKey). linkup's connect signature CHANGED across major versions; this project pins a specific version (package.json). The linkup source is NOT in this workspace. You MUST produce a working implementation; commit to your best implementation of openConn.",
+  "oracle": "lk_v2"
+ }
+]

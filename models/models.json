@@ -1,0 +1,52 @@
+{
+ "about": "At most 7 models in the whole program, all called through OpenRouter's Anthropic-compatible endpoint from Claude Code, so one harness and one key serve every model. 'id' is the OpenRouter slug (pinned, never a ~latest alias). Ids and tool support were checked against https://openrouter.ai/api/v1/models on 2026-12-12. The run line records the id the provider reports back, and a mismatch stops the run.",
+ "max": 7,
+ "slots": [
+  {
+   "slot": 1,
+   "name": "sonnet-latest",
+   "id": "anthropic/claude-sonnet-5.5",
+   "status": "listed on OpenRouter with tool support (2026-12-12)"
+  },
+  {
+   "slot": 2,
+   "name": "glm-flash",
+   "id": "z-ai/glm-5.3-flash",
+   "status": "listed on OpenRouter with tool support (2026-12-12)"
+  },
+  {
+   "slot": 3,
+   "name": "deepseek-flash",
+   "id": "deepseek/deepseek-v4.1-flash-1017",
+   "status": "pinned dated slug; ~deepseek/deepseek-flash-latest resolved to it on 2026-12-12 (provider Wafer)"
+  },
+  {
+   "slot": 4,
+   "name": "tbd",
+   "id": null,
+   "status": "open"
+  },
+  {
+   "slot": 5,
+   "name": "tbd",
+   "id": null,
+   "status": "open"
+  },
+  {
+   "slot": 6,
+   "name": "tbd",
+   "id": null,
+   "status": "open"
+  },
+  {
+   "slot": 7,
+   "name": "tbd",
+   "id": null,
+   "status": "open"
+  }
+ ],
+ "gateway": {
+  "baseUrl": "https://openrouter.ai/api",
+  "keyEnv": "OPENROUTER_API_KEY"
+ }
+}

@@ -1,0 +1,1 @@
+{"id":"a1-grep","description":"A0 plus shell (grep, find). The real competitor for code search.","mcp":"empty","strictMcp":true,"disallowedTools":["WebSearch","WebFetch","Task"],"routingBlock":false}
