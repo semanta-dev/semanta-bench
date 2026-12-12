@@ -121,7 +121,7 @@ class Evidence(unittest.TestCase):
         for f in out:
             if f.endswith((".jsonl", ".json", ".md", ".py", ".sh", ".txt", ".ts")):
                 t = (ROOT / f).read_text(errors="ignore")
-                self.assertNotIn("sk-or-", t, f)
+                self.assertNotIn("sk-" + "or-", t, f)
                 if len(key) > 12: self.assertNotIn(key[:12], t, f)
 
 if __name__ == "__main__":
