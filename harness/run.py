@@ -141,8 +141,9 @@ def invoke(arm, slot, env, ws, prompt, max_turns, timeout, isolate=True):
         senv = {**env, "HOME": home, **(arm.get("env") or {})}
         p = subprocess.run(cmd(arm, prompt, slot["id"], max_turns, mcp), cwd=ws, env=({**senv, "CLAUDE_CONFIG_DIR": cfg} if isolate else senv), capture_output=True, text=True, timeout=timeout)
         rc, raw = p.returncode, p.stdout
-    except subprocess.TimeoutExpired:
-        rc, raw = 124, ""
+    except subprocess.TimeoutExpired as e:
+        # Keep what the session printed before it was killed: the commands it ran are the evidence of why it ran long.
+        rc, raw = 124, (e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
     finally:
         shutil.rmtree(cfg, ignore_errors=True)
         shutil.rmtree(home, ignore_errors=True)

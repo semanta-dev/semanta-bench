@@ -263,6 +263,21 @@ class Q2Projects(unittest.TestCase):
             self.assertIn("{P}", t["session1"]); self.assertIn("{P}", t["session2"]); self.assertNotIn("bench-q2 project", t["session1"] + t["session2"])
 
 
+class TimeoutKeepsEvidence(unittest.TestCase):
+    def test_a_timed_out_session_keeps_its_partial_output_and_commands(self):
+        partial = "\n".join(json.dumps(e) for e in (
+            {"type": "system", "subtype": "init", "plugins": [], "skills": []},
+            {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "find / -name '*billing*'"}}]}}))
+        def fake_run(*a, **k): raise subprocess.TimeoutExpired(cmd="claude", timeout=1, output=partial.encode())
+        orig = run.subprocess.run; run.subprocess.run = fake_run
+        os.environ["OPENROUTER_API_KEY"] = "x"
+        try:
+            ws = run.prepare_workspace(run.load_arm("a1-grep"), ROOT / "tasks/q2/proj")
+            r = run.invoke(run.load_arm("a1-grep"), {"id": "v/m"}, run.model_env({"id": "v/m"}), ws, "p", 2, 1)
+        finally: run.subprocess.run = orig; shutil.rmtree(ws, ignore_errors=True)
+        self.assertEqual(r["rc"], 124); self.assertEqual(r["tools"], {"Bash": 1}); self.assertEqual(len(r["escapes"]), 1)
+
+
 class Resume(unittest.TestCase):
     def test_done_keys_reads_recorded_runs(self):
         f = tempfile.mktemp(suffix=".jsonl")
