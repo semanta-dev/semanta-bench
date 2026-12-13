@@ -1,0 +1,41 @@
+[
+ {
+  "id": "dev5-convert",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `ConvertCurrency` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "reports-svc",
+    "file": "export/convert.go"
+   }
+  ]
+ },
+ {
+  "id": "dev5-reconcile",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `Reconcile` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "notify-svc",
+    "file": "alerts/reconcile.go"
+   }
+  ]
+ },
+ {
+  "id": "dev5-roundhalf",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `RoundHalfEven` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "reports-svc",
+    "file": "rollup/daily.go"
+   }
+  ]
+ },
+ {
+  "id": "dev5-account",
+  "project": "ledgerkit",
+  "prompt": "Which other services use the `Account` type from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": []
+ }
+]

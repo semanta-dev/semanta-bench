@@ -65,16 +65,21 @@ def grade_q1(answer, task):
     ok_fn = fn in task['expectFunc']
     return 'pass' if ok_file and ok_fn else ('right-file' if ok_file else ('right-func' if ok_fn else 'wrong'))
 
+def grade_q3_rows(rows, oracle):
+    """Classify Q3 run lines in place: executed grader first, pattern match as the fallback. Adds cls, pass, wrong, grader."""
+    for r in rows:
+        cls = classify_exec(r['task'], r['impl']); r['grader'] = 'executed' if cls else 'pattern'
+        cls = cls or classify(r['task'], r['impl'])
+        r['cls'] = cls; r['pass'] = cls == oracle[r['task']]
+        r['wrong'] = cls not in ('abstain', 'none') and not r['pass']
+    return rows
+
 def load(paths, oracle):
     rows = []
     for p in paths:
         for l in open(p):
-            if not l.strip(): continue
-            r = json.loads(l); cls = classify_exec(r['task'], r['impl']); r['grader'] = 'executed' if cls else 'pattern'; cls = cls or classify(r['task'], r['impl'])
-            r['cls'] = cls; r['pass'] = cls == oracle[r['task']]
-            r['wrong'] = cls not in ('abstain', 'none') and not r['pass']
-            rows.append(r)
-    return rows
+            if l.strip(): rows.append(json.loads(l))
+    return grade_q3_rows(rows, oracle)
 
 def summarize(rows):
     g = collections.defaultdict(list)
@@ -100,3 +105,47 @@ if __name__ == '__main__':
     print(f"{'slot':16}{'arm':14}{'n':>4}{'pass':>5}{'wrong':>6}{'abst':>5}{'fail':>5}  95% CI        $/run  turns  s")
     for v in s.values():
         print(f"{v['slot']:16}{v['arm']:14}{v['n']:>4}{v['pass']:>5}{v['wrong']:>6}{v['abstain']:>5}{v['infra_fail']:>5}  [{v['wilson95'][0]:.2f},{v['wilson95'][1]:.2f}]  {v['mean_cost_usd']:>6}{v['mean_turns']:>6}{v['mean_seconds']:>6}")
+
+
+# ---------------- Q5: cross-repository answers, scored as sets of (service, file) or field names
+_ITEM = re.compile(r"REPO:\s*(\S+)\s+FILE:\s*(\S+)")
+_FIELD = re.compile(r"FIELD:\s*([A-Za-z_]\w*)")
+
+def _norm_repo(r):
+    r = r.strip('`*"\'').lower()
+    return r[len("bench-q5-"):] if r.startswith("bench-q5-") else r
+
+def _norm_file(f):
+    f = f.strip('`*"\',').lstrip("./")
+    f = re.sub(r":\d+(-\d+)?$", "", f)
+    return f
+
+def parse_q5(answer, task):
+    """Return (kind, items) where kind is 'items', 'none' (explicit NONE), 'unknown' (explicit UNKNOWN) or 'unparsed'."""
+    a = answer or ""
+    gold_fields = bool(task["gold"]) and "field" in task["gold"][0]
+    if gold_fields:
+        got = {m.group(1) for m in _FIELD.finditer(a)}
+    else:
+        got = {(_norm_repo(m.group(1)), _norm_file(m.group(2))) for m in _ITEM.finditer(a)}
+    if got: return "items", got
+    last = [l.strip().strip("`*") for l in a.strip().splitlines() if l.strip()]
+    if any(l == "NONE" for l in last): return "none", set()
+    if any(l == "UNKNOWN" for l in last): return "unknown", set()
+    return "unparsed", set()
+
+def score_q5(answer, task):
+    """Quality of one answer. precision/recall/f1 against the gold set; hallucinated = items not in gold.
+    For a task whose gold is empty, the right answer is NONE (f1 1.0); any listed item is hallucinated."""
+    kind, got = parse_q5(answer, task)
+    gold = ({x["field"] for x in task["gold"]} if task["gold"] and "field" in task["gold"][0] else {(x["repo"], x["file"]) for x in task["gold"]})
+    tp = len(got & gold); fp = len(got - gold); fn = len(gold - got)
+    if not gold:
+        f1 = 1.0 if kind == "none" else 0.0
+        prec = rec = f1
+    else:
+        prec = tp / (tp + fp) if (tp + fp) else 0.0
+        rec = tp / len(gold)
+        f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
+    return {"kind": kind, "tp": tp, "fp": fp, "fn": fn, "precision": prec, "recall": rec, "f1": f1,
+            "exact": got == gold and kind in ("items", "none"), "hallucinated": fp, "abstained": kind == "unknown"}

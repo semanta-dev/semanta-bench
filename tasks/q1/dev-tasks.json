@@ -1,0 +1,74 @@
+[
+ {
+  "id": "dev-ari",
+  "project": "@repo",
+  "prompt": "Find the function that unpacks renewal timing hints from the data an issuer returned, and errors only on invalid JSON. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "certificates.go",
+  "expectFunc": [
+   "getARI"
+  ]
+ },
+ {
+  "id": "dev-needs-renewal",
+  "project": "@repo",
+  "prompt": "Find the function that consults renewal hints and the expiry date to decide whether a leaf certificate should be renewed now. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "certificates.go",
+  "expectFunc": [
+   "certNeedsRenewal"
+  ]
+ },
+ {
+  "id": "dev-challenge-key",
+  "project": "@repo",
+  "prompt": "Find the function that builds the storage key under which challenge tokens for a domain are saved. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "solvers.go",
+  "expectFunc": [
+   "challengeTokensKey"
+  ]
+ },
+ {
+  "id": "dev-pem-encode",
+  "project": "@repo",
+  "prompt": "Find the function that turns a private key into a PEM text block, accepting EC, RSA and Ed25519 keys. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "crypto.go",
+  "expectFunc": [
+   "PEMEncodePrivateKey"
+  ]
+ },
+ {
+  "id": "dev-dns-ns",
+  "project": "@repo",
+  "prompt": "Find the function that asks the authoritative nameservers whether a record is served, with an option to require every one of them. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "dnsutil.go",
+  "expectFunc": [
+   "checkAuthoritativeNss"
+  ]
+ },
+ {
+  "id": "dev-zerossl-http",
+  "project": "@repo",
+  "prompt": "Find the function that recognises an HTTP request as domain validation from a particular certificate authority. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "httphandlers.go",
+  "expectFunc": [
+   "LooksLikeZeroSSLHTTPValidation"
+  ]
+ },
+ {
+  "id": "dev-window-set",
+  "project": "@repo",
+  "prompt": "Find the method that changes the length of a sliding window on a limiter, and panics for some inputs. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "ratelimiter.go",
+  "expectFunc": [
+   "SetWindow"
+  ]
+ },
+ {
+  "id": "dev-storage-has",
+  "project": "@repo",
+  "prompt": "Find the function that reports whether storage holds every resource tied to a certificate for a domain. Do not modify any files. Reply with one line in exactly this form: FILE: <path> FUNC: <function name>",
+  "expectFile": "config.go",
+  "expectFunc": [
+   "storageHasCertResources"
+  ]
+ }
+]

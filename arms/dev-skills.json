@@ -1,0 +1,1 @@
+{"id": "dev-skills", "description": "DEV ONLY (chooses a configuration; never reported as a result). skills=6 env={}", "mcp": "semanta", "strictMcp": true, "disallowedTools": ["WebSearch", "WebFetch", "Task"], "routingBlock": true, "skills": ["semanta-workflow", "semanta-explore", "semanta-memory", "semanta-debug", "semanta-tdd", "semanta-strategy"]}

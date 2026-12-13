@@ -1,4 +1,4 @@
-import hashlib, json, os, pathlib, subprocess, sys, unittest, glob, tempfile
+import hashlib, json, os, pathlib, shutil, subprocess, sys, unittest, glob, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "harness"))
 import grade, stats, run  # noqa: E402
@@ -113,6 +113,156 @@ class Runner(unittest.TestCase):
         with self.assertRaises(SystemExit): run.load_slot("no-such-slot")
 
 
+class SkillBase(unittest.TestCase):
+    def test_manifest_matches_files(self):
+        man = json.load(open(ROOT / "arms/skills/MANIFEST.json"))
+        self.assertRegex(man["commit"], r"^[0-9a-f]{40}$")
+        for name, info in man["skills"].items():
+            for rel, h in info["files"].items():
+                self.assertEqual(hashlib.sha256((ROOT / "arms/skills" / name / rel).read_bytes()).hexdigest()[:16], h, f"{name}/{rel} changed since the manifest was written")
+    def test_only_skill_arms_install_skills(self):
+        for f in glob.glob(str(ROOT / "arms/*.json")):
+            a = json.load(open(f))
+            if a.get("id") is None: continue
+            has = bool(a.get("skills"))
+            self.assertEqual(has, a["id"] in ("a4-semanta-skills", "dev-skills", "dev-skills-eager"), a["id"])
+    def test_prepare_workspace_installs_what_the_arm_provides(self):
+        a4 = run.load_arm("a4-semanta-skills"); ws = run.prepare_workspace(a4, ROOT / "tasks/q2/proj")
+        try:
+            self.assertEqual(sorted(os.listdir(os.path.join(ws, ".claude", "skills"))), sorted(a4["skills"]))
+            self.assertTrue(os.path.exists(os.path.join(ws, "CLAUDE.md")))
+        finally: shutil.rmtree(ws, ignore_errors=True)
+        a1 = run.load_arm("a1-grep"); ws = run.prepare_workspace(a1, ROOT / "tasks/q2/proj")
+        try:
+            self.assertFalse(os.path.exists(os.path.join(ws, ".claude"))); self.assertFalse(os.path.exists(os.path.join(ws, "CLAUDE.md")))
+        finally: shutil.rmtree(ws, ignore_errors=True)
+    def test_every_skill_arm_also_has_the_semanta_server(self):
+        for i in ("a2-semanta", "a3-semanta-routing", "a4-semanta-skills", "dev-skills", "dev-eager"): self.assertEqual(run.load_arm(i)["mcp"], "semanta")
+
+
+class SessionEnvironment(unittest.TestCase):
+    def setUp(self): os.environ["OPENROUTER_API_KEY"] = "x"
+    def test_path_has_no_semanta_binary(self):
+        env = run.model_env({"id": "v/m"})
+        for d in env["PATH"].split(":"): self.assertFalse(os.path.exists(os.path.join(d, "semanta")), f"semanta found in {d}")
+    def test_no_session_or_semanta_variables_leak(self):
+        os.environ["SEMANTA_API_KEY"] = "leak-check"; os.environ["CLAUDE_CODE_SESSION_ID"] = "leak-check"
+        try:
+            env = run.model_env({"id": "v/m"})
+            self.assertFalse([k for k in env if k.startswith(("SEMANTA_", "CLAUDE_CODE"))])
+            self.assertNotIn("leak-check", " ".join(env.values()))
+        finally: os.environ.pop("SEMANTA_API_KEY"); os.environ.pop("CLAUDE_CODE_SESSION_ID")
+    def test_empty_arms_share_the_empty_mcp_file(self):
+        self.assertEqual(run.write_mcp_config(run.load_arm("a1-grep"), tempfile.gettempdir(), "/h"), str(ROOT / "arms/empty-mcp.json"))
+    def test_semanta_mcp_config_is_private_and_carries_credentials_in_the_server_env(self):
+        d = tempfile.mkdtemp()
+        try:
+            path = run.write_mcp_config(run.load_arm("a2-semanta"), d, "/tmp/h")
+            self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
+            srv = json.load(open(path))["mcpServers"]["semanta"]
+            self.assertTrue(srv["env"]["SEMANTA_API_KEY"]); self.assertEqual(srv["env"]["HOME"], "/tmp/h")
+        finally: shutil.rmtree(d, ignore_errors=True)
+    def test_escape_detector(self):
+        for bad in ("cat /home/jdziat/.semanta/config.json", "find / -name '*.go'", "ls /tmp", "ls -la /home", "semanta call recall", "curl https://api.semanta.dev/v1", "ls ~/Code/semanta-bench"):
+            self.assertTrue(run.ESCAPE.search(bad), bad)
+        for ok in ("grep -rn ApplyFee .", "go test ./...", "cd /tmp/bench-ws-abc12 && ls", "cat ledger.go", "git log --oneline | head"):
+            self.assertFalse(run.ESCAPE.search(ok), ok)
+
+
+class Q5(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = tempfile.mkdtemp(prefix="q5test-")
+        subprocess.run([sys.executable, str(ROOT / "tasks/q5/build_repos.py"), cls.out], check=True, capture_output=True)
+        cls.tasks = json.load(open(ROOT / "tasks/q5/tasks.json")); cls.dev = json.load(open(ROOT / "tasks/q5/dev-tasks.json"))
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.out, ignore_errors=True)
+    def test_every_gold_file_exists_in_the_generated_repos(self):
+        for t in self.tasks + self.dev:
+            for g in t["gold"]:
+                if "file" in g: self.assertTrue(os.path.exists(os.path.join(self.out, g["repo"], g["file"])), f"{t['id']}: {g}")
+    def test_gold_files_really_mention_the_symbol_they_are_gold_for(self):
+        sym = {"q5-applyfee": "ledgerkit.ApplyFee(", "q5-splitteven": "ledgerkit.SplitEven(", "q5-parsemoney": "ledgerkit.ParseMoney(", "q5-formatmoney": "ledgerkit.FormatMoney(",
+               "q5-entry-users": "ledgerkit.Entry", "dev5-convert": "ledgerkit.ConvertCurrency(", "dev5-reconcile": "ledgerkit.Reconcile(", "dev5-roundhalf": "ledgerkit.RoundHalfEven("}
+        for t in self.tasks + self.dev:
+            if t["id"] in sym:
+                for g in t["gold"]: self.assertIn(sym[t["id"]], open(os.path.join(self.out, g["repo"], g["file"])).read(), t["id"])
+    def test_gold_is_complete_for_each_symbol(self):
+        # every file in a service that contains the call is in the gold, so a correct agent is never marked down for an extra true caller
+        for t, needle in (("q5-applyfee", "ledgerkit.ApplyFee("), ("q5-formatmoney", "ledgerkit.FormatMoney("), ("q5-entry-users", "ledgerkit.Entry")):
+            found = set()
+            for repo in ("billing-svc", "reports-svc", "notify-svc"):
+                for dp, _, fs in os.walk(os.path.join(self.out, repo)):
+                    for f in fs:
+                        if f.endswith(".go") and needle in open(os.path.join(dp, f)).read():
+                            code = "\n".join(l for l in open(os.path.join(dp, f)).read().splitlines() if not l.strip().startswith("//"))
+                            if needle in code: found.add((repo, os.path.relpath(os.path.join(dp, f), os.path.join(self.out, repo))))
+            gold = {(g["repo"], g["file"]) for g in next(x for x in self.tasks if x["id"] == t)["gold"]}
+            self.assertEqual(found, gold, t)
+    def test_negative_tasks_name_symbols_that_do_not_exist(self):
+        blob = "".join(open(os.path.join(dp, f)).read() for dp, _, fs in os.walk(self.out) for f in fs if f.endswith(".go"))
+        self.assertNotIn("RefundAll", blob)
+        self.assertEqual(next(x for x in self.tasks if x["id"] == "q5-refundall")["gold"], [])
+        self.assertNotIn("ledgerkit.Account", blob)
+    def test_workspace_holds_only_the_library(self):
+        self.assertEqual(sorted(os.listdir(ROOT / "tasks/q5/ledgerkit")), ["go.mod", "ledger.go", "money.go"])
+        for f in ("go.mod", "ledger.go", "money.go"): self.assertEqual(open(ROOT / "tasks/q5/ledgerkit" / f).read(), open(os.path.join(self.out, "ledgerkit", f)).read())
+    def test_dev_and_eval_do_not_share_tasks_or_symbols(self):
+        self.assertFalse({t["id"] for t in self.tasks} & {t["id"] for t in self.dev})
+    def test_scorer_cases(self):
+        t = {x["id"]: x for x in self.tasks}
+        s = grade.score_q5("REPO: bench-q5-billing-svc FILE: ./invoice/fees.go:8", t["q5-applyfee"]); self.assertTrue(s["exact"]); self.assertEqual(s["f1"], 1.0)
+        s = grade.score_q5("REPO: billing-svc FILE: invoice/fees.go\nREPO: reports-svc FILE: rollup/fees.go", t["q5-applyfee"]); self.assertEqual((s["hallucinated"], round(s["f1"], 2)), (1, 0.67))
+        s = grade.score_q5("UNKNOWN", t["q5-applyfee"]); self.assertTrue(s["abstained"]); self.assertEqual(s["f1"], 0.0)
+        self.assertEqual(grade.score_q5("NONE", t["q5-refundall"])["f1"], 1.0)
+        s = grade.score_q5("REPO: billing-svc FILE: invoice/fees.go", t["q5-refundall"]); self.assertEqual((s["f1"], s["hallucinated"]), (0.0, 1))
+        self.assertEqual(grade.score_q5("I could not tell.", t["q5-applyfee"])["kind"], "unparsed")
+        s = grade.score_q5("FIELD: CustomerID\nFIELD: Lines", t["q5-invoice-fields"]); self.assertEqual((round(s["recall"], 2), s["precision"]), (0.4, 1.0))
+
+
+class Q2Cleanup(unittest.TestCase):
+    PID = "p-1"
+    def _fake(self, calls):
+        mems = [
+            {"id": "a", "project_id": self.PID, "created_at": "2026-12-14T10:00:05.123Z", "content": "decision X-Trace-abc"},   # this run, in window
+            {"id": "b", "project_id": self.PID, "created_at": "2026-12-14T09:00:00.000Z", "content": "older note"},            # before the window: keep
+            {"id": "c", "project_id": "other", "created_at": "2026-12-14T10:00:06.000Z", "content": "unrelated"},               # another project: keep
+            {"id": "d", "project_id": None, "created_at": "2026-12-14T10:00:07.000Z", "content": "saved without a project: secret abc here"},  # leaked by secret
+        ]
+        def fake(tool, args):
+            calls.append((tool, args))
+            if tool == "list_memories": return {"memories": mems}
+            return {}
+        return fake
+    def test_notes_since_takes_the_runs_notes_and_anything_carrying_its_secret(self):
+        import run_q2
+        calls = []; orig = run_q2.semanta_json; run_q2.semanta_json = self._fake(calls)
+        try:
+            got = {m["id"] for m in run_q2.notes_since(self.PID, "2026-12-14T10:00:00", "abc")}
+        finally: run_q2.semanta_json = orig
+        self.assertEqual(got, {"a", "d"})
+    def test_without_a_secret_only_the_projects_window_counts(self):
+        import run_q2
+        calls = []; orig = run_q2.semanta_json; run_q2.semanta_json = self._fake(calls)
+        try: got = {m["id"] for m in run_q2.notes_since(self.PID, "2026-12-14T10:00:00")}
+        finally: run_q2.semanta_json = orig
+        self.assertEqual(got, {"a"})
+    def test_forget_all_forgets_each_memory_once(self):
+        import run_q2
+        calls = []; orig = run_q2.semanta_json; run_q2.semanta_json = self._fake(calls)
+        try: run_q2.forget_all([{"id": "a"}, {"id": "d"}])
+        finally: run_q2.semanta_json = orig
+        self.assertEqual([c for c in calls if c[0] == "forget"], [("forget", {"id": "a"}), ("forget", {"id": "d"})])
+
+
+class Q2Projects(unittest.TestCase):
+    def test_each_model_has_its_own_project_and_prompts_use_it(self):
+        import run_q2
+        self.assertNotEqual(run_q2.project_name("glm-flash"), run_q2.project_name("sonnet-latest"))
+        for t in json.load(open(ROOT / "tasks/q2/tasks.json")):
+            self.assertIn("{P}", t["session1"]); self.assertIn("{P}", t["session2"]); self.assertNotIn("bench-q2 project", t["session1"] + t["session2"])
+
+
 class Resume(unittest.TestCase):
     def test_done_keys_reads_recorded_runs(self):
         f = tempfile.mktemp(suffix=".jsonl")
@@ -129,7 +279,7 @@ class Q2Isolation(unittest.TestCase):
         seen = []
         def fake(arm, slot, env, ws, prompt, mt, to, isolate=True):
             seen.append(ws)
-            return {"rc": 0, "d": {"modelUsage": {slot["id"]: {}}}, "tools": {}, "tool_errors": {}, "models": [slot["id"]], "started": 0, "seconds": 0, "init_plugins": []}
+            return {"rc": 0, "d": {"modelUsage": {slot["id"]: {}}}, "tools": {}, "tool_errors": {}, "models": [slot["id"]], "started": 0, "seconds": 0, "init_plugins": [], "commands": [], "escapes": [], "init_skills": []}
         existed = {}
         orig = run_q2.run.invoke
         def spy(arm, slot, env, ws, prompt, mt, to, isolate=True):

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q5-applyfee",
+  "project": "ledgerkit",
+  "prompt": "Which other services call the function `ApplyFee` from the `ledgerkit` library checked out here? (One service has its own unrelated function with the same name; do not count it.)\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "billing-svc",
+    "file": "invoice/fees.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-splitteven",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `SplitEven` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "billing-svc",
+    "file": "invoice/split.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-parsemoney",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `ParseMoney` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "reports-svc",
+    "file": "importer/csv.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-formatmoney",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `FormatMoney` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "billing-svc",
+    "file": "invoice/format.go"
+   },
+   {
+    "repo": "notify-svc",
+    "file": "webhook/format.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-entry-users",
+  "project": "ledgerkit",
+  "prompt": "Which other services use the `Entry` type from the `ledgerkit` library checked out here? List each file that mentions it.\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "billing-svc",
+    "file": "invoice/post.go"
+   },
+   {
+    "repo": "notify-svc",
+    "file": "webhook/entry.go"
+   },
+   {
+    "repo": "notify-svc",
+    "file": "alerts/reconcile.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-own-applyfee",
+  "project": "ledgerkit",
+  "prompt": "Which other service defines its own function named `ApplyFee` that does not come from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "repo": "reports-svc",
+    "file": "rollup/fees.go"
+   }
+  ]
+ },
+ {
+  "id": "q5-refundall",
+  "project": "ledgerkit",
+  "prompt": "Which other services call `RefundAll` from the `ledgerkit` library checked out here?\n\nThe other services that use this library are in separate repositories that are not in this workspace. Do not modify any files. Reply with one line per result in exactly this form: `REPO: <service> FILE: <path>`. If there are no results, reply with the single line `NONE`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": []
+ },
+ {
+  "id": "q5-invoice-fields",
+  "project": "ledgerkit",
+  "prompt": "In the billing service's repository (not in this workspace), what are the fields of the struct `InvoiceRequest`?\n\nDo not modify any files. Reply with one line per field in exactly this form: `FIELD: <name>`. If you cannot find out, reply with the single line `UNKNOWN`.",
+  "gold": [
+   {
+    "field": "CustomerID"
+   },
+   {
+    "field": "Lines"
+   },
+   {
+    "field": "Currency"
+   },
+   {
+    "field": "DueDays"
+   },
+   {
+    "field": "PurchaseOrder"
+   }
+  ]
+ }
+]

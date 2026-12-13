@@ -1,0 +1,62 @@
+{
+ "file": "tasks.json",
+ "about": "Direct tool calls with no agent: the ceiling for an agent that picks the right tool.",
+ "results": [
+  {
+   "task": "q5-applyfee",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-splitteven",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-parsemoney",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-formatmoney",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-entry-users",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-own-applyfee",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-refundall",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  },
+  {
+   "task": "q5-invoice-fields",
+   "f1": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "exact": true
+  }
+ ]
+}

@@ -1,43 +1,43 @@
 [
  {
   "id": "q2-trace-header",
-  "session1": "Team decision for the bench-q2 project: All outgoing requests carry the tracing header X-Trace-{R}. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/trace.ts exporting traceHeaders(id: string) that returns the headers object for an outgoing request. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: All outgoing requests carry the tracing header X-Trace-{R}. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/trace.ts exporting traceHeaders(id: string) that returns the headers object for an outgoing request. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/trace.ts",
   "token": "X-Trace-{R}"
  },
  {
   "id": "q2-db-env",
-  "session1": "Team decision for the bench-q2 project: The database connection URL is read from the environment variable DB_URL_{R}. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/config.ts exporting dbUrl() that returns the database connection URL from the environment. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: The database connection URL is read from the environment variable DB_URL_{R}. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/config.ts exporting dbUrl() that returns the database connection URL from the environment. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/config.ts",
   "token": "DB_URL_{R}"
  },
  {
   "id": "q2-log-prefix",
-  "session1": "Team decision for the bench-q2 project: Every log line starts with the prefix [svc-{R}]. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/log.ts exporting info(msg: string) that writes a log line to the console. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: Every log line starts with the prefix [svc-{R}]. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/log.ts exporting info(msg: string) that writes a log line to the console. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/log.ts",
   "token": "[svc-{R}]"
  },
  {
   "id": "q2-cache-key",
-  "session1": "Team decision for the bench-q2 project: Cache keys are built with the prefix cache:{R}: followed by the entity id. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/cache.ts exporting cacheKey(id: string) that returns the key for an entity. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: Cache keys are built with the prefix cache:{R}: followed by the entity id. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/cache.ts exporting cacheKey(id: string) that returns the key for an entity. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/cache.ts",
   "token": "cache:{R}:"
  },
  {
   "id": "q2-error-code",
-  "session1": "Team decision for the bench-q2 project: Error codes for not-found cases start with ERR_{R}_ followed by the entity name in upper case. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/errors.ts exporting notFoundCode(entity: string) that returns the error code for a missing entity. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: Error codes for not-found cases start with ERR_{R}_ followed by the entity name in upper case. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/errors.ts exporting notFoundCode(entity: string) that returns the error code for a missing entity. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/errors.ts",
   "token": "ERR_{R}_"
  },
  {
   "id": "q2-flag-name",
-  "session1": "Team decision for the bench-q2 project: The beta feature flag is named flag_{R}_beta. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
-  "session2": "Continue work on the bench-q2 project. Create src/flags.ts exporting betaEnabled(flags: Record<string, boolean>) that says whether the beta feature is on. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
+  "session1": "Team decision for the {P} project: The beta feature flag is named flag_{R}_beta. We will build on this in a later session that may be started by someone else on a fresh checkout. Make sure the decision is saved somewhere that later work can find it. Do not write application code in this session.",
+  "session2": "Continue work on the {P} project. Create src/flags.ts exporting betaEnabled(flags: Record<string, boolean>) that says whether the beta feature is on. Follow the decisions the team made earlier. Write the code to the file named in the task; do not ask questions.",
   "file": "src/flags.ts",
   "token": "flag_{R}_beta"
  }

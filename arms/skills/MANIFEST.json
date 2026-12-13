@@ -1,0 +1,45 @@
+{
+ "source": "semanta-skills (Semanta's own skill repository)",
+ "commit": "2b0f609021e372c198542b38af5dcbde9fbb3237",
+ "copied": "2026-12-13",
+ "skills": {
+  "semanta-debug": {
+   "files": {
+    "REFERENCE.md": "d943e7963fa57ade",
+    "SKILL.md": "f92b9284dc575f95"
+   },
+   "description": "\"Knowledge-driven debugging with the hosted Semanta graph. Use when the failure's vocabulary does not match the code's vocabula"
+  },
+  "semanta-explore": {
+   "files": {
+    "REFERENCE.md": "9a5be2287629d557",
+    "SKILL.md": "6011888eacc0efee"
+   },
+   "description": "\"Explore code with the hosted Semanta graph when a grep would be inconclusive: finding callers in repos you have NOT checked ou"
+  },
+  "semanta-memory": {
+   "files": {
+    "SKILL.md": "6a4efb0f0ca6ba7a"
+   },
+   "description": "\"Use before answering anything from Semanta memory: what a project decided, a past root cause, a preference, or where the last "
+  },
+  "semanta-strategy": {
+   "files": {
+    "SKILL.md": "6ba40b26f64f7dbe"
+   },
+   "description": "\"Create and maintain STRATEGY.md \u2014 the durable anchor for the project (problem, approach, users, success metrics, active tracks"
+  },
+  "semanta-tdd": {
+   "files": {
+    "SKILL.md": "f2290b44d79ce037"
+   },
+   "description": "\"Knowledge-driven test-first development with the hosted Semanta graph. Use when writing tests or implementing a feature test-f"
+  },
+  "semanta-workflow": {
+   "files": {
+    "SKILL.md": "bc20ae0db8588301"
+   },
+   "description": "\"Knowledge-driven development lifecycle on top of the hosted Semanta MCP: which context to load at which phase (bootstrap, brai"
+  }
+ }
+}

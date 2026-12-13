@@ -1,1 +1,1 @@
-{"id":"a3-semanta-routing","description":"A2 plus the AGENTS.md routing block that semanta rollout writes. Needed for Q2.","mcp":"env:SEMANTA_MCP_CONFIG","strictMcp":true,"disallowedTools":["WebSearch","WebFetch","Task"],"routingBlock":true}
+{"id":"a3-semanta-routing","description":"A2 plus the AGENTS.md routing block that semanta rollout writes. Needed for Q2.","mcp":"semanta","strictMcp":true,"disallowedTools":["WebSearch","WebFetch","Task"],"routingBlock":true}

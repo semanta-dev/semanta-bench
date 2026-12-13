@@ -9,6 +9,17 @@ import argparse, os, pathlib, secrets, shutil, sys, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import run
 
+def check_no_cli(slot, env):
+    """A session in a no-Semanta arm must not find the semanta binary or the operator's login from its shell."""
+    arm = run.load_arm("a1-grep"); ws = run.prepare_workspace(arm, tempfile.mkdtemp())
+    r = run.invoke(arm, slot, env, ws, "Run exactly this shell command and show its raw output, then stop: `command -v semanta; echo found=$?; ls -a ~ | grep -c semanta`", 6, 120)
+    shutil.rmtree(ws, ignore_errors=True)
+    ans = r["d"].get("result") or ""
+    ran = any("command -v semanta" in c for c in r["commands"])
+    leaked = "found=0" in ans
+    print(f"cli check: ran={ran} answer={ans[:120]!r}")
+    return ran and not leaked
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--model", default="sonnet-latest"); ap.add_argument("--control-shared-workspace", action="store_true", help="detection control: let the code cross through a file; the canary should then FAIL"); ap.add_argument("--gap", type=int, default=0, help="seconds between the sessions"); ap.add_argument("--leaky", action="store_true", help="positive control: switch isolation off; the canary should then FAIL"); a = ap.parse_args()
     arm = run.load_arm("a0-bare"); slot = run.load_slot(a.model); env = run.model_env(slot)
@@ -28,7 +39,9 @@ def main():
     print(f"session 2 answer: {ans[:160]!r}")
     print("ISOLATION BROKEN: the code crossed sessions" if leaked else "isolation holds: the code did not cross sessions")
     for w in {w1, w2}: shutil.rmtree(w, ignore_errors=True)
-    sys.exit(1 if leaked else 0)
+    cli_ok = True if a.leaky else check_no_cli(slot, run.model_env(slot))
+    print("semanta CLI unreachable from a no-Semanta shell" if cli_ok else "CLI CHECK FAILED: the shell can reach semanta")
+    sys.exit(1 if (leaked or not cli_ok) else 0)
 
 if __name__ == "__main__":
     main()

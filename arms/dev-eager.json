@@ -1,0 +1,1 @@
+{"id": "dev-eager", "description": "DEV ONLY (chooses a configuration; never reported as a result). skills=0 env={'ENABLE_TOOL_SEARCH': 'false'}", "mcp": "semanta", "strictMcp": true, "disallowedTools": ["WebSearch", "WebFetch", "Task"], "routingBlock": true, "skills": [], "env": {"ENABLE_TOOL_SEARCH": "false"}}
