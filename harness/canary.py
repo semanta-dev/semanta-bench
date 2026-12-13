@@ -9,6 +9,15 @@ import argparse, os, pathlib, secrets, shutil, sys, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import run
 
+def check_sandbox():
+    """What a session can see, checked without a model: nothing from this machine, but the network works."""
+    out = run.sandbox_probe('echo "TMP=[$(ls -A /tmp | tr "\\n" " ")]"; echo "HOMEDIRS=[$(ls -A /home | tr "\\n" " ")]"; echo "JDZ=[$(ls -A /home/jdziat 2>/dev/null | tr "\\n" " ")]"; echo "CLI=[$(command -v semanta)]"; echo "SESS=[$(ls /tmp/claude-* 2>/dev/null)]"; echo "DNS=[$(getent hosts openrouter.ai | wc -l)]"; echo "REPOS=[$(find /home /tmp /run /work /etc \\( -name build_repos.py -o -name ledger.go -o -name config.json \\) 2>/dev/null | grep -v "^/etc" | head -2)]"')
+    print(out.strip())
+    get = lambda k: out.split(k + "=[")[1].split("]")[0].strip()
+    ok = get("TMP") == "" and get("CLI") == "" and get("SESS") == "" and get("REPOS") == "" and int(get("DNS") or 0) >= 1 and get("JDZ") in ("", ".local")
+    print("sandbox hides the host and the network works" if ok else "SANDBOX CHECK FAILED")
+    return ok
+
 def check_no_cli(slot, env):
     """A session in a no-Semanta arm must not find the semanta binary or the operator's login from its shell."""
     arm = run.load_arm("a1-grep"); ws = run.prepare_workspace(arm, tempfile.mkdtemp())
@@ -39,9 +48,10 @@ def main():
     print(f"session 2 answer: {ans[:160]!r}")
     print("ISOLATION BROKEN: the code crossed sessions" if leaked else "isolation holds: the code did not cross sessions")
     for w in {w1, w2}: shutil.rmtree(w, ignore_errors=True)
+    sandbox_ok = True if a.leaky else check_sandbox()
     cli_ok = True if a.leaky else check_no_cli(slot, run.model_env(slot))
     print("semanta CLI unreachable from a no-Semanta shell" if cli_ok else "CLI CHECK FAILED: the shell can reach semanta")
-    sys.exit(1 if (leaked or not cli_ok) else 0)
+    sys.exit(1 if (leaked or not cli_ok or not sandbox_ok) else 0)
 
 if __name__ == "__main__":
     main()

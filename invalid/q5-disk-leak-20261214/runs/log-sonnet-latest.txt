@@ -15,3 +15,6 @@
 05:52:36 q5-invoice-fields/a1-grep/1 rc=124
 05:52:40 q5-invoice-fields/a1-grep/2 rc=0
 05:52:52 q5-applyfee/a2-semanta/1 rc=0
+05:53:09 q5-applyfee/a2-semanta/2 rc=0
+05:53:29 q5-splitteven/a2-semanta/1 rc=0
+05:53:35 q5-splitteven/a2-semanta/2 rc=0

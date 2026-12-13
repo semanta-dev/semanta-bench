@@ -36,7 +36,7 @@ Updated 2026-12-13. The first pilot was retracted (`invalid/hooks-contaminated-2
 | Quality scorer: precision, recall, F1, invented items, abstention | `harness/grade.py` (`score_q5`) |
 | Direct-tool ceiling for Q5 | `harness/tool_oracle.py`, `runs/tool-oracle-20261213.json` |
 | Dev probe that chose A4's configuration on dev tasks | `harness/dev_probe.sh`, `runs/dev-probe-20261213/` |
-| Session isolation: no `semanta` binary on the shell path, empty home, credentials only in the MCP server, shell commands recorded, escapes dropped | `harness/run.py` |
+| Sandbox: each session runs in `bwrap` and sees only its workspace; checked by the canary and by tests | `harness/run.py` (`sandbox_prefix`), `harness/canary.py`, `tests/test_bench.py` (`Sandbox`) |
 | Q2 with one Semanta project per model and notes deleted after each run | `harness/run_q2.py` |
 | Evaluation script | `harness/full.sh` |
 

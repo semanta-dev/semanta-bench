@@ -44,10 +44,10 @@ def load(family):
                 dropped['superseded'][(d.name, r['arm'], sup.get('reason', ''))] += 1; continue
             if family == 'q2': esc = bool((r.get('s1') or {}).get('escapes') or (r.get('s2') or {}).get('escapes'))
             else: esc = bool(r.get('escapes'))
-            if esc and family in ('q5', 'q2'):
+            if esc and family in ('q5', 'q2') and not (r.get('sandbox') or (r.get('s1') or {}).get('sandbox')):
                 dropped['escaped'][r['arm']] += 1; continue
             r['_dir'] = d.name
-            r['gen'] = 2 if ('commands' in r or 'commands' in (r.get('s1') or {})) else 1
+            r['gen'] = 3 if (r.get('sandbox') or (r.get('s1') or {}).get('sandbox')) else (2 if ('commands' in r or 'commands' in (r.get('s1') or {})) else 1)
             rows.append(r)
     return rows, dropped
 
@@ -125,7 +125,7 @@ P = out.append
 P('# Semanta benchmark: consolidated report\n')
 inc = incomplete_dirs()
 if inc: P('> **INTERIM.** Still running: ' + ', '.join(inc) + '. Do not compare incomplete cells to complete ones.\n')
-P('Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Sessions ran in isolation (empty Claude Code config, empty home directory, no `semanta` binary on the shell path; checked by `harness/canary.py`). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.\n')
+P('Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Every session ran in a `bwrap` sandbox that shows it only its own workspace, an empty `/tmp` and `/home`, and the tools it needs (checked by `harness/canary.py` before each run; Q1 and Q3 results from before the sandbox are labelled runner v1 or v2). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.\n')
 P('Models: ' + ', '.join(f'`{ids[s]}`' for s in SLOTS) + '. All called through OpenRouter in Claude Code. Three models, small task sets, a few runs per task: **read every result as a pilot**.\n')
 
 # ---------------------------------------------------------------- headline
@@ -310,7 +310,7 @@ limits = ['Few tasks and few runs: intervals are wide, and a gap smaller than th
           'Q5 uses small fictional Go repositories written for this benchmark, so it shows how agents behave with a cross-repository index, not how Semanta performs on a production codebase. Its gold comes from the source and is checked by tests.',
           'Q3 and Q1 grade by executed stub or answer match, not by hidden tests of a real change. Failed runs (mostly timeouts) count as not passed.',
           'Three models through one gateway. OpenRouter may serve one slug from different upstream providers and the provider is not recorded per run.',
-          'Q1, Q3 and the first Q2 control ran before the shell path and home directory were stripped of the `semanta` binary and login. Commands were not recorded for those runs, so shell use of the CLI cannot be ruled out from the files. The A1 arm in later runs records every command.',
+          'Runner v1 and v2 runs (the Q1 and Q3 arms not rerun, and the first Q2 control) had no sandbox: the shell could list the machine\'s `/tmp` and, in v1, reach the `semanta` CLI. Commands were not recorded for v1, so shell use of the CLI cannot be ruled out from the files. Arms rerun under the sandbox (v3) are the ones to trust; a comparison is only made between arms of the same generation.',
           'The hosted Semanta server had a fault during this work (Milvus object store down for 54 days). It was repaired on 2026-12-13 and the Q1 project re-embedded before the Semanta arms ran.',
           'Each benchmark session before the isolation fix wrote handoff notes into the operator\'s Semanta org. Those are not part of any valid result but they exist.'] + notes
 for t in limits: P(f'- {t}')

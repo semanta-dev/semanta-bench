@@ -169,9 +169,17 @@ Each answer is a set of (service, file) pairs or field names. Scores: precision,
 
 Every run records: the tools called, calls that returned an error, whether `ToolSearch` and `Skill` were used, and every shell command. The report shows, per family and arm: the share of runs that called Semanta, calls per run, the share of calls that errored, and shell commands that left the workspace. Q5 questions cannot be answered without Semanta, so use there measures how reliably an agent reaches the tool. On Q1 and Q3 grep can answer, so use is a choice.
 
+### Sandbox
+
+Every session runs inside `bwrap` (bubblewrap). The agent sees: the system directories read-only; an empty `/tmp`, `/home` and `/run`; its own workspace at `/work`; a private read-only folder with its MCP config; and read-only installs of `node`, `go` and the Claude Code binary. It does not see the operator's home, this repository, the folders where task repositories were built, other sessions' folders, or `/tmp/claude-<uid>`. The network is open (it must reach the model gateway and, for Semanta arms, the Semanta API), and the process namespace is separate.
+
+Why this exists: before it, Q5 agents in the no-Semanta arm ran `ls /tmp`, found the consumer repositories I had left on disk, and answered without Semanta (`invalid/q5-disk-leak-20261214/README.md`). A command filter missed it, so the runner now removes the possibility instead of looking for it. `harness/canary.py` checks the sandbox without a model before every evaluation (empty `/tmp`, no `semanta`, no other sessions, no benchmark files, DNS works), and `tests/test_bench.py` (`Sandbox`) checks the same.
+
+Sessions still record every shell command, and a command that mentions a path outside the workspace is reported in the tool-calling table, but in a sandboxed run it cannot find anything, so such runs are kept.
+
 ### Runner generations
 
-The runner was hardened during this work (empty home, no `semanta` binary on the shell path, credentials only inside the MCP server, shell commands recorded). Rows carry no recorded commands before that, and the report calls them runner v1; later rows are v2. An arm is never pooled across generations, and a comparison is only made between two arms of the same generation.
+The runner was hardened in steps. v1 recorded no shell commands and gave sessions the operator's `PATH` and home. v2 (recorded commands, empty home, no `semanta` on `PATH`) still let a session list the machine's `/tmp`. v3 is the sandbox. The report labels each result with its generation, never pools an arm across generations, and only compares two arms of the same generation. Arms the benchmark reruns under v3 replace their earlier runs in the tables; the earlier runs stay in `runs/` for the record.
 
 ### What a result needs before it is reported
 

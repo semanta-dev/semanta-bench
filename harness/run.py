@@ -42,7 +42,8 @@ def write_mcp_config(arm, dirpath, home):
     exe = shutil.which("semanta")
     if not exe:
         sys.exit("semanta binary not found on the operator's PATH; a Semanta arm needs it for the MCP server")
-    conf = {"mcpServers": {"semanta": {"command": exe, "args": ["serve"], "env": {"SEMANTA_API_KEY": key, "SEMANTA_API_URL": url, "HOME": home, "SEMANTA_HOME": os.path.join(home, ".semanta")}}}}
+    exe = os.path.realpath(exe)
+    conf = {"mcpServers": {"semanta": {"command": exe, "args": ["serve"], "env": {"SEMANTA_API_KEY": key, "SEMANTA_API_URL": url, "HOME": home, "SEMANTA_HOME": home + "/.semanta"}}}}
     path = os.path.join(dirpath, "mcp.json")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f: json.dump(conf, f)
@@ -57,19 +58,56 @@ def load_slot(name):
             return m
     sys.exit(f"no model slot named {name}; see models/models.json")
 
-ALLOWED_TOOLS = ("claude", "node", "npm", "npx", "go", "gofmt", "git")
+SANDBOX_HOME = "/home/bench"
+SANDBOX_WS = "/work"
+
+def tool_root(name):
+    """Install directory of a tool (the folder that holds its bin/), resolved through symlinks."""
+    real = pathlib.Path(os.path.realpath(shutil.which(name) or ""))
+    p = real
+    while p != p.parent and p.name != "bin": p = p.parent
+    return (p.parent if p.name == "bin" else real.parent), real
+
+def tool_bins():
+    return [str(tool_root(n)[0] / "bin") for n in ("node", "go") if shutil.which(n)]
 
 def bench_path():
-    """PATH for a session: a directory of links to a fixed set of tools, plus /usr/bin and /bin. The semanta binary is not on it, so a shell in a no-Semanta arm cannot call it."""
-    d = pathlib.Path.home() / ".cache" / "semanta-bench" / "bin"
-    d.mkdir(parents=True, exist_ok=True)
-    for name in ALLOWED_TOOLS:
-        real = shutil.which(name)
-        if real:
-            link = d / name
-            if link.is_symlink() or link.exists(): link.unlink()
-            link.symlink_to(os.path.realpath(real))
-    return f"{d}:/usr/bin:/bin"
+    """PATH for a session: the node and go installs plus /usr/bin and /bin. The semanta binary is not on it."""
+    return ":".join(tool_bins() + ["/usr/bin", "/bin"])
+
+def sandbox_prefix(arm, ws, cfg_dir):
+    """The bwrap command that wraps one Claude Code session.
+
+    The session sees: system directories read-only, an empty /tmp, an empty /home, its own workspace at /work (read-write),
+    a private config directory at /run/bench (read-only), and the few tool installs it needs. It does not see the
+    operator's home, the repositories on this machine, other sessions' folders, or /tmp/claude-<uid>.
+    """
+    args = ["bwrap", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--die-with-parent", "--new-session",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/home", "--tmpfs", "/run"]
+    for d in ("/usr", "/bin", "/lib", "/lib64", "/sbin", "/etc"):
+        if os.path.exists(d): args += ["--ro-bind", d, d]
+    # /etc/resolv.conf is a link into /run/systemd/resolve; without this folder the session cannot resolve any name.
+    if os.path.isdir("/run/systemd/resolve"): args += ["--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve"]
+    for n in ("node", "go"):
+        if shutil.which(n):
+            root, _ = tool_root(n); args += ["--ro-bind", str(root), str(root)]
+    claude = os.path.realpath(shutil.which("claude")); args += ["--ro-bind", claude, claude]
+    if arm["mcp"] == "semanta":
+        exe = os.path.realpath(shutil.which("semanta")); args += ["--ro-bind", exe, exe]
+    args += ["--bind", str(ws), SANDBOX_WS, "--ro-bind", str(cfg_dir), "/run/bench", "--dir", SANDBOX_HOME, "--chdir", SANDBOX_WS]
+    return args, claude
+
+def sandbox_probe(shell_snippet, ws=None):
+    """Run a shell snippet inside the same sandbox as a session (no model). Used by the canary and the tests."""
+    own = ws is None
+    ws = ws or tempfile.mkdtemp(prefix="bench-probe-"); cfg = tempfile.mkdtemp(prefix="bench-probe-cfg-")
+    try:
+        pre, _ = sandbox_prefix({"mcp": "empty"}, ws, cfg)
+        p = subprocess.run(pre + ["--setenv", "HOME", SANDBOX_HOME, "--setenv", "PATH", bench_path(), "sh", "-c", shell_snippet], capture_output=True, text=True, timeout=60)
+        return p.stdout + p.stderr
+    finally:
+        shutil.rmtree(cfg, ignore_errors=True)
+        if own: shutil.rmtree(ws, ignore_errors=True)
 
 def model_env(slot):
     gw = json.load(open(ROOT / "models" / "models.json"))["gateway"]
@@ -79,6 +117,7 @@ def model_env(slot):
     # Whitelist, not a copy: the parent shell carries CLAUDE_CODE_* and SEMANTA_* session variables that must not reach a benchmark session.
     env = {k: v for k, v in os.environ.items() if k in ("LANG", "LC_ALL", "TERM", "TMPDIR", "USER", "LOGNAME", "SHELL")}
     env["PATH"] = bench_path()
+    env["TMPDIR"] = "/tmp"
     env["ANTHROPIC_BASE_URL"], env["ANTHROPIC_AUTH_TOKEN"], env["ANTHROPIC_API_KEY"] = gw["baseUrl"], key, ""
     # Claude Code makes background calls with its own small model. Pin every role to the slot's model so no other model touches a run.
     for v in ("ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"):
@@ -135,18 +174,22 @@ def invoke(arm, slot, env, ws, prompt, max_turns, timeout, isolate=True):
     started = time.time()
     # A fresh, empty Claude Code config directory per session: no user hooks, plugins, settings or auto-memory can carry anything between runs.
     cfg = tempfile.mkdtemp(prefix="bench-cfg-")
-    home = tempfile.mkdtemp(prefix="bench-home-")
     try:
-        mcp = write_mcp_config(arm, cfg, home)
-        senv = {**env, "HOME": home, **(arm.get("env") or {})}
-        p = subprocess.run(cmd(arm, prompt, slot["id"], max_turns, mcp), cwd=ws, env=({**senv, "CLAUDE_CONFIG_DIR": cfg} if isolate else senv), capture_output=True, text=True, timeout=timeout)
+        mcp_host = write_mcp_config(arm, cfg, SANDBOX_HOME)
+        mcp = "/run/bench/mcp.json" if mcp_host.startswith(cfg) else mcp_host
+        if mcp == mcp_host and arm["mcp"] == "empty":   # the shared empty config lives in the repo; copy it into the private folder so it exists in the sandbox
+            shutil.copy(mcp_host, os.path.join(cfg, "empty-mcp.json")); mcp = "/run/bench/empty-mcp.json"
+        pre, claude = sandbox_prefix(arm, ws, cfg)
+        inner = cmd(arm, prompt, slot["id"], max_turns, mcp)
+        inner[0] = claude
+        senv = {**env, "HOME": SANDBOX_HOME, "CLAUDE_CONFIG_DIR": SANDBOX_HOME + "/.cc", **(arm.get("env") or {})}
+        p = subprocess.run(pre + ["--"] + inner, cwd=ws, env=senv, capture_output=True, text=True, timeout=timeout)
         rc, raw = p.returncode, p.stdout
     except subprocess.TimeoutExpired as e:
         # Keep what the session printed before it was killed: the commands it ran are the evidence of why it ran long.
         rc, raw = 124, (e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
     finally:
         shutil.rmtree(cfg, ignore_errors=True)
-        shutil.rmtree(home, ignore_errors=True)
     d, tools, tool_errors, names, init, commands = {}, {}, {}, {}, {}, []
     for ln in raw.splitlines():
         try:
@@ -171,7 +214,7 @@ def invoke(arm, slot, env, ws, prompt, max_turns, timeout, isolate=True):
     foreign = [] if not isolate else [x.get("name") for x in init.get("plugins", []) if x.get("path") != "builtin"]
     if foreign:
         sys.exit(f"isolation broken: non-builtin plugins loaded {foreign}; refusing to record this run")
-    return {"init_plugins": [x.get("name") for x in init.get("plugins", [])], "rc": rc, "d": d, "tools": tools, "tool_errors": tool_errors, "commands": commands[:40], "escapes": [c for c in commands if ESCAPE.search(c)][:10], "init_skills": sorted(x for x in init.get("skills", []) if "semanta" in str(x).lower()), "models": sorted(d.get("modelUsage", {})), "started": started, "seconds": round(time.time() - started, 1)}
+    return {"sandbox": True, "init_plugins": [x.get("name") for x in init.get("plugins", [])], "rc": rc, "d": d, "tools": tools, "tool_errors": tool_errors, "commands": commands[:40], "escapes": [c for c in commands if ESCAPE.search(c)][:10], "init_skills": sorted(x for x in init.get("skills", []) if "semanta" in str(x).lower()), "models": sorted(d.get("modelUsage", {})), "started": started, "seconds": round(time.time() - started, 1)}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -209,8 +252,8 @@ def main():
             if t.get("file") and (pathlib.Path(ws) / t["file"]).exists():
                 impl = (pathlib.Path(ws) / t["file"]).read_text()
             line = {"task": t["id"], "arm": a.arm, "run": i, "rc": rc, "slot": slot["name"], "model": ",".join(models),
-                    "seconds": round(time.time() - started, 1), "isolated": True, "turns": d.get("num_turns"),
-                    "cost_usd": d.get("total_cost_usd"), "tools": tools, "tool_errors": tool_errors, "commands": r["commands"], "escapes": r["escapes"], "init_skills": r["init_skills"], "answer": d.get("result"), "usage": d.get("usage"), "impl": impl,
+                    "seconds": round(time.time() - started, 1), "isolated": True, "sandbox": True, "turns": d.get("num_turns"),
+                    "cost_usd": d.get("total_cost_usd"), "tools": tools, "tool_errors": tool_errors, "commands": r["commands"], "escapes": r["escapes"], "init_skills": r["init_skills"], "sandbox": r["sandbox"], "answer": d.get("result"), "usage": d.get("usage"), "impl": impl,
                     "arm_sha256": hashlib.sha256(json.dumps(arm, sort_keys=True).encode()).hexdigest()[:12],
                     "routing_sha256": hashlib.sha256((ROOT / "arms" / "routing-block.md").read_bytes()).hexdigest()[:12] if arm.get("routingBlock") else None}
             with open(out, "a") as f: f.write(json.dumps(line) + "\n")

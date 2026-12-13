@@ -36,6 +36,11 @@ Every number in `results/REPORT.md` is computed from the files listed in its Evi
 
 ## Isolation, and why it is strict
 
+Every session runs in a `bwrap` sandbox that shows the agent only its own workspace (see `METHOD.md`, Sandbox). It exists because an earlier attempt let agents read the answer from the machine's disk.
+
+The history below explains the earlier, weaker layers.
+
+
 An earlier version of this benchmark was retracted. The operator's Claude Code hooks ran inside the benchmark sessions and passed earlier runs' notes to later ones (`invalid/hooks-contaminated-20261212/`). Now every session gets an empty Claude Code config directory and a whitelisted environment, the runner aborts if any non-built-in plugin loads, and `harness/canary.py` checks that a secret told to one session does not reach another. The canary also has a control that must fail when information can cross.
 
 ## Running it yourself

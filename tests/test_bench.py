@@ -263,6 +263,33 @@ class Q2Projects(unittest.TestCase):
             self.assertIn("{P}", t["session1"]); self.assertIn("{P}", t["session2"]); self.assertNotIn("bench-q2 project", t["session1"] + t["session2"])
 
 
+@unittest.skipUnless(shutil.which("bwrap"), "bubblewrap not installed")
+class Sandbox(unittest.TestCase):
+    def setUp(self): os.environ["OPENROUTER_API_KEY"] = "x"
+    def test_tmp_is_empty_and_the_operators_home_is_not_there(self):
+        out = run.sandbox_probe('echo "T[$(ls -A /tmp | tr "\\n" " ")]"; echo "H[$(ls -A /home | tr "\\n" " ")]"; ls /home/*/Code 2>&1 | head -1')
+        self.assertIn("T[]", out); self.assertNotIn("semanta", out.lower().replace("no such file or directory", ""))
+        self.assertRegex(out, r"H\[(bench jdziat|jdziat bench|bench)\s*\]")
+    def test_no_semanta_binary_and_no_other_sessions(self):
+        out = run.sandbox_probe('echo "C[$(command -v semanta)]"; echo "S[$(ls /tmp/claude-* 2>/dev/null)]"')
+        self.assertIn("C[]", out); self.assertIn("S[]", out)
+    def test_the_workspace_is_the_working_directory_and_is_writable(self):
+        ws = tempfile.mkdtemp()
+        try:
+            out = run.sandbox_probe("pwd; echo hi > /work/x.txt; echo done", ws=ws)
+            self.assertIn("/work", out); self.assertEqual(open(os.path.join(ws, "x.txt")).read().strip(), "hi")
+        finally: shutil.rmtree(ws, ignore_errors=True)
+    def test_the_system_is_read_only(self):
+        out = run.sandbox_probe("touch /usr/x 2>&1; touch /etc/x 2>&1; echo end")
+        self.assertGreaterEqual(out.count("Read-only file system"), 2)
+    def test_names_resolve_so_a_model_call_can_leave(self):
+        self.assertGreaterEqual(int(run.sandbox_probe("getent hosts openrouter.ai | wc -l").strip().split()[0]), 1)
+    def test_a_file_the_host_has_is_not_visible(self):
+        marker = tempfile.NamedTemporaryFile(prefix="host-only-", dir="/tmp", delete=False); marker.close()
+        try: self.assertNotIn(os.path.basename(marker.name), run.sandbox_probe("ls -A /tmp; find / -name 'host-only-*' 2>/dev/null"))
+        finally: os.unlink(marker.name)
+
+
 class TimeoutKeepsEvidence(unittest.TestCase):
     def test_a_timed_out_session_keeps_its_partial_output_and_commands(self):
         partial = "\n".join(json.dumps(e) for e in (
@@ -346,8 +373,12 @@ class Evidence(unittest.TestCase):
     def test_no_secrets_in_tracked_files(self):
         out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
         key = os.environ.get("OPENROUTER_API_KEY", "")
+        envf = ROOT.parent / ".env"
+        if not key and envf.exists():
+            for line in envf.read_text().splitlines():
+                if line.startswith("OPENROUTER_API_KEY="): key = line.split("=", 1)[1].strip().strip("\"'")
         for f in out:
-            if f.endswith((".jsonl", ".json", ".md", ".py", ".sh", ".txt", ".ts")):
+            if f.endswith((".jsonl", ".json", ".md", ".py", ".sh", ".txt", ".ts")) and (ROOT / f).exists():
                 t = (ROOT / f).read_text(errors="ignore")
                 self.assertNotIn("sk-" + "or-", t, f)
                 if len(key) > 12: self.assertNotIn(key[:12], t, f)
