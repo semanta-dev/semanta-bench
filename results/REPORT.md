@@ -1,16 +1,24 @@
 # Semanta benchmark: consolidated report
 
-> **INTERIM.** Still running: pilot-20261213. Cells with fewer runs than planned are marked in the Runs column; do not compare them to complete cells.
-
 Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Sessions ran in isolation (empty Claude Code config per session, checked by `harness/canary.py`). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.
 
 Models: `anthropic/claude-sonnet-5.5`, `z-ai/glm-5.3-flash`, `deepseek/deepseek-v4.1-flash-1017`. All called through OpenRouter in Claude Code. Three models, small task sets, a few runs per task: **read every result as a pilot**.
+
+## Headline
+
+- **Q3, a shell over no shell:** +25 points (95% interval +8 to +43): a difference.
+- **Q3, Semanta server over grep:** -0 points (95% interval -18 to +18): no detectable difference.
+- **Q3, Semanta with the routing block over grep:** +2 points (95% interval -17 to +18): no detectable difference.
+- **Q3, tool use:** 33 of 120 Semanta-arm runs called a Semanta tool.
+- **Q2, fresh checkout, a1-grep:** 0 of 18 sessions applied the earlier decision (0 to 18%).
+- **Q2, fresh checkout, a3-semanta-routing:** 10 of 18 sessions applied the earlier decision (34 to 75%).
+- **Q1, grep only:** 68 of 72 correct. Semanta arms were not run (server fault).
 
 ## Q3: does a version-pinned code graph help an agent call the right API version?
 
 Four tasks, two fictional packages (two majors each), source not in the workspace. Pass means the written call has the shape of the pinned major.
 
-Grading: the agent's file is executed against a stub of the package that records the call it receives (`harness/grade.py`, `classify_exec`). 191 of 221 runs were graded this way; the rest could not be run or made no call and fall back to a pattern match on the code.
+Grading: the agent's file is executed against a stub of the package that records the call it receives (`harness/grade.py`, `classify_exec`). 206 of 240 runs were graded this way; the rest could not be run or made no call and fall back to a pattern match on the code.
 
 | Model | Arm | Pass | Rate | 95% interval | Wrong major | Failed | Runs calling a Semanta tool | $/run | Turns |
 |---|---|---|---|---|---|---|---|---|---|
@@ -25,7 +33,7 @@ Grading: the agent's file is executed against a stub of the package that records
 | deepseek-flash | a0-bare | 8/20 | 40% | 22 to 61% | 1 | 11 | 0/20 | 0.6387 | 31.6 |
 | deepseek-flash | a1-grep | 14/20 | 70% | 48 to 85% | 0 | 9 | 0/20 | 0.2191 | 12.2 |
 | deepseek-flash | a2-semanta | 18/20 | 90% | 70 to 97% | 0 | 5 | 2/20 | 0.3379 | 16.2 |
-| deepseek-flash | a3-semanta-routing | 1/1 (of 20 planned) | 100% | 21 to 100% | 0 | 0 | 0/1 | 0.3116 | 14.0 |
+| deepseek-flash | a3-semanta-routing | 16/20 | 80% | 58 to 92% | 0 | 8 | 9/20 | 0.4164 | 13.9 |
 
 Paired over (model, task) units, 10,000 resamples, seed 1:
 
@@ -33,8 +41,8 @@ Paired over (model, task) units, 10,000 resamples, seed 1:
 |---|---|---|---|
 | a1-grep minus a0-bare | +25 points | +8 to +43 | yes |
 | a2-semanta minus a1-grep | -0 points | -18 to +18 | no |
-| a3-semanta-routing minus a1-grep | -0 points | -18 to +16 | no |
-| a3-semanta-routing minus a2-semanta | +9 points | -2 to +22 | no |
+| a3-semanta-routing minus a1-grep | +2 points | -17 to +18 | no |
+| a3-semanta-routing minus a2-semanta | +2 points | -8 to +13 | no |
 
 ## Q1: code search on a repository the agent has checked out
 
@@ -84,7 +92,7 @@ The `fresh` row for an arm with no memory tool is the control: it should be near
 
 | File | Lines | SHA-256 (first 12) |
 |---|---|---|
-| `runs/pilot-20261213/q3-deepseek-flash.jsonl` | 61 | 39f2a43c9a19 |
+| `runs/pilot-20261213/q3-deepseek-flash.jsonl` | 80 | c3db47b823ac |
 | `runs/pilot-20261213/q3-glm-flash.jsonl` | 80 | f3acf8a98144 |
 | `runs/pilot-20261213/q3-sonnet-latest.jsonl` | 80 | b0434ca815cf |
 | `runs/q1-20261213/q1-deepseek-flash.jsonl` | 24 | 63b48d223417 |

@@ -163,6 +163,11 @@ class Evidence(unittest.TestCase):
             self.assertIn(f"| {v['slot']} | {v['arm']} | {v['pass']}/{v['n']} |", rep)
         for f in files:
             self.assertIn(hashlib.sha256(open(f, "rb").read()).hexdigest()[:12], rep, f"{f} hash missing from report")
+    def test_consolidated_report_regenerates_identically(self):
+        rep = ROOT / "results/REPORT.md"
+        if not rep.exists(): self.skipTest("no report yet")
+        out = subprocess.run([sys.executable, str(ROOT / "harness/report_all.py")], capture_output=True, text=True, cwd=ROOT).stdout
+        self.assertEqual(out.strip(), rep.read_text().strip(), "results/REPORT.md is stale: run `make report`")
     def test_run_lines_have_exact_model_ids(self):
         ids = {s["name"]: s["id"] for s in json.load(open(ROOT / "models/models.json"))["slots"] if s.get("id")}
         for f in glob.glob(str(ROOT / "runs/pilot-*/q3-*.jsonl")):

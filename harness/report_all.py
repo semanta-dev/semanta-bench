@@ -26,6 +26,48 @@ if incomplete:
 P('Every number below is computed by `harness/report_all.py` from the run files listed under Evidence. Sessions ran in isolation (empty Claude Code config per session, checked by `harness/canary.py`). An earlier pilot was retracted for leaking between runs: `invalid/hooks-contaminated-20261212/README.md`.\n')
 P('Models: ' + ', '.join(f'`{ids[s]}`' for s in SLOTS) + '. All called through OpenRouter in Claude Code. Three models, small task sets, a few runs per task: **read every result as a pilot**.\n')
 
+# ---------- Headline (computed, not typed)
+def _headline():
+    h = []
+    q3f = files('runs/pilot-20261213/q3-*.jsonl')
+    if q3f:
+        orc = {t['id']: t['oracle'] for t in json.load(open(R / 'tasks/q3/tasks.json'))}
+        rr = grade.load(q3f, orc)
+        def un(arm):
+            g = collections.defaultdict(list)
+            for r in rr:
+                if r['arm'] == arm: g[(r['slot'], r['task'])].append(r['pass'])
+            return {k: sum(v)/len(v) for k, v in g.items()}
+        def line(x, y, what):
+            if un(x) and un(y):
+                m, lo, hi = paired_bootstrap(un(x), un(y))
+                verdict = 'a difference' if (lo > 0 or hi < 0) else 'no detectable difference'
+                h.append(f'- **Q3, {what}:** {100*m:+.0f} points (95% interval {100*lo:+.0f} to {100*hi:+.0f}): {verdict}.')
+        line('a0-bare', 'a1-grep', 'a shell over no shell')
+        line('a1-grep', 'a2-semanta', 'Semanta server over grep')
+        line('a1-grep', 'a3-semanta-routing', 'Semanta with the routing block over grep')
+        sm = [r for r in rr if r['arm'] in ('a2-semanta', 'a3-semanta-routing')]
+        used = sum(1 for r in sm if semanta_calls(r))
+        h.append(f'- **Q3, tool use:** {used} of {len(sm)} Semanta-arm runs called a Semanta tool.')
+    q2f = files('runs/q2-20261213/q2-*.jsonl')
+    if q2f:
+        qq = rows('runs/q2-20261213/q2-*.jsonl')
+        for a in ('a1-grep', 'a3-semanta-routing'):
+            sub = [r for r in qq if r['arm'] == a and r['condition'] == 'fresh']
+            if sub:
+                k = sum(r['pass'] for r in sub)
+                h.append(f'- **Q2, fresh checkout, {a}:** {k} of {len(sub)} sessions applied the earlier decision ({ci(k, len(sub))}).')
+    q1f = files('runs/q1-20261213/q1-*.jsonl')
+    if q1f:
+        tk = {t['id']: t for t in json.load(open(R / 'tasks/q1/tasks.json'))}
+        b = [r for r in rows('runs/q1-20261213/q1-*.jsonl') if r['arm'] == 'a1-grep']
+        if b:
+            k = sum(grade.grade_q1(r['answer'], tk[r['task']]) == 'pass' for r in b)
+            h.append(f'- **Q1, grep only:** {k} of {len(b)} correct. Semanta arms were not run (server fault).')
+    return h
+P('## Headline\n')
+P('\n'.join(_headline()) + '\n')
+
 # ---------- Q3
 q3 = files('runs/pilot-20261213/q3-*.jsonl')
 if q3:
