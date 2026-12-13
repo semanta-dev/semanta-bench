@@ -60,10 +60,16 @@ def _headline():
     q1f = files('runs/q1-20261213/q1-*.jsonl')
     if q1f:
         tk = {t['id']: t for t in json.load(open(R / 'tasks/q1/tasks.json'))}
-        b = [r for r in rows('runs/q1-20261213/q1-*.jsonl') if r['arm'] == 'a1-grep']
-        if b:
+        allq1 = rows('runs/q1-20261213/q1-*.jsonl')
+        arms_seen = [a for a in ARMS if any(r['arm'] == a for r in allq1)]
+        parts = []
+        for a in arms_seen:
+            b = [r for r in allq1 if r['arm'] == a]
             k = sum(grade.grade_q1(r['answer'], tk[r['task']]) == 'pass' for r in b)
-            h.append(f'- **Q1, grep only:** {k} of {len(b)} correct. Semanta arms were not run (server fault).')
+            parts.append(f'{a} {k} of {len(b)}')
+        used = sum(1 for r in allq1 if r['arm'] != 'a1-grep' and semanta_calls(r))
+        sem = sum(1 for r in allq1 if r['arm'] != 'a1-grep')
+        h.append(f"- **Q1, code search:** correct answers by arm: {'; '.join(parts)}. Only {used} of {sem} Semanta-arm runs called a Semanta tool, and grep alone is near the ceiling, so this task set cannot separate the arms.")
     return h
 P('## Headline\n')
 P('\n'.join(_headline()) + '\n')
@@ -116,7 +122,9 @@ if q1:
     have = {r['arm'] for r in rs}
     missing = [a for a in ('a2-semanta', 'a3-semanta-routing') if a not in have]
     if missing:
-        P(f"\n**Not run: {', '.join(missing)}.** The runner's preflight refused to start them because `find_similar` timed out on the hosted server (15 s, every project) on 2026-12-13. Without them Q1 measures the grep baseline only.\n")
+        P(f"\n**Not run: {', '.join(missing)}.**\n")
+    else:
+        P('\nThe first attempt at the Semanta arms was refused by the runner\'s preflight: `find_similar` timed out on the hosted server (a stopped MinIO behind Milvus). After the server was repaired and the project re-embedded (12 of 12 tasks have the right function in the top 5 of `find_similar`), the arms ran.\n')
     base = [r for r in rs if r['arm'] == 'a1-grep']
     if base:
         k = sum(r['g'] == 'pass' for r in base)
@@ -144,7 +152,7 @@ P('## What this does not show\n')
 for t in ['Few tasks and few runs: intervals are wide, and a gap smaller than they are is not a finding.',
           'Q3 and Q1 grade by pattern or answer match, not by running tests.',
           'Three models through one gateway. OpenRouter may serve one slug from different upstream providers and the provider is not recorded per run.',
-          'The hosted Semanta server had a fault during this work: semantic search timed out for every project. Arms that depend on it were not run, and are listed as not run above.',
+          'The hosted Semanta server had a fault during this work (semantic search timed out for every project, Milvus object store down for 54 days). It was repaired on 2026-12-13 and the Q1 project re-embedded before the Semanta arms ran. Q3 and Q2 ran during and after the fault; their Semanta arms did not use `find_similar`.',
           'Each benchmark session, before the fix, wrote handoff notes into the operator\'s Semanta org. Those are not part of any valid result but they exist.']: P(f'- {t}')
 P('\n## Evidence\n')
 P('| File | Lines | SHA-256 (first 12) |\n|---|---|---|')
