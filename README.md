@@ -6,7 +6,7 @@ Methodology, harness and raw runs behind the numbers Semanta publishes about cod
 
 ## What is compared
 
-Four arms, all in Claude Code through OpenRouter, three models, same prompts:
+Five arms, all in Claude Code through OpenRouter, three models, same prompts:
 
 | Arm | Tools |
 |---|---|
@@ -14,19 +14,21 @@ Four arms, all in Claude Code through OpenRouter, three models, same prompts:
 | A1 grep | shell (grep, find, read, edit) |
 | A2 semanta | A1 plus the Semanta MCP server |
 | A3 semanta + routing | A2 plus the routing block that `semanta generate-config` writes into the project |
+| A4 semanta + skills | A3 plus six skills from `semanta-skills` and tool schemas loaded up front |
 
-Three question families:
+Four question families:
 
 | Family | Question | Grading |
 |---|---|---|
 | Q1 code search | Given a description in words, which file and function implement it? (12 tasks, pinned `certmagic`) | the answer must name the right file and function |
 | Q2 shared context | Does a decision stated in session 1 reach session 2? (6 tasks, random secret per run) | the secret string must appear in the file session 2 writes |
 | Q3 version pinning | Does the agent call the API shape of the version the project pins? (4 tasks) | the agent's code is executed against a stub package that records the call it receives |
+| Q5 cross-repo | Which services call this library function? What are the fields of a struct in a repository that is not checked out? (8 tasks on four fictional repositories) | precision, recall and F1 against gold from the source, invented items counted, absence task reported by outcome |
 
 ## How to check a result
 
 ```
-make test     # 37 unit tests; no network, no key
+make test     # unit tests; no network, no key
 make verify   # test, then rebuild the report from the committed runs and diff it
 ```
 
