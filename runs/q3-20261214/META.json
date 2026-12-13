@@ -1,0 +1,4 @@
+{
+ "sandbox": true,
+ "why": "Written by harness/full.sh after the bwrap sandbox commit (1a5267d). Q2 rows predate the per-session sandbox flag; their commands run in /work, never /tmp/bench-ws."
+}

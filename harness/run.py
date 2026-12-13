@@ -167,7 +167,7 @@ def prepare_workspace(arm, src, ws=None):
         shutil.copytree(ROOT / "arms" / "skills" / name, pathlib.Path(ws) / ".claude" / "skills" / name)
     return ws
 
-ESCAPE = re.compile(r"(\.semanta|semanta-bench|/home\b|\bsemanta\s+(call|ingest|login|serve)|api\.semanta\.dev|\bfind\s+(-\S+\s+)*/(\s|$)|\bls\s+(-\S+\s+)*/(tmp|home|root)?(\s|$)|\blocate\b)")
+ESCAPE = re.compile(r"(\.semanta|semanta-bench|/home(?!/bench\b)|\bsemanta\s+(call|ingest|login|serve)|api\.semanta\.dev|\bfind\s+(-\S+\s+)*/(\s|$)|\bls\s+(-\S+\s+)*/(tmp|home|root)?(\s|$)|\blocate\b)")
 
 def invoke(arm, slot, env, ws, prompt, max_turns, timeout, isolate=True):
     """One headless Claude Code session in ws. Returns the parsed result event, tool-call counts and tool errors."""

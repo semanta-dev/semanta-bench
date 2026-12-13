@@ -36,6 +36,7 @@ def load(family):
     for f in sorted(glob.glob(str(R / 'runs' / '*' / f'{family}-*.jsonl'))):
         d = pathlib.Path(f).parent
         sup = json.load(open(d / 'SUPERSEDED.json')) if (d / 'SUPERSEDED.json').exists() else {}
+        meta = json.load(open(d / 'META.json')) if (d / 'META.json').exists() else {}
         for line in open(f):
             if not line.strip(): continue
             r = json.loads(line)
@@ -44,10 +45,10 @@ def load(family):
                 dropped['superseded'][(d.name, r['arm'], sup.get('reason', ''))] += 1; continue
             if family == 'q2': esc = bool((r.get('s1') or {}).get('escapes') or (r.get('s2') or {}).get('escapes'))
             else: esc = bool(r.get('escapes'))
-            if esc and family in ('q5', 'q2') and not (r.get('sandbox') or (r.get('s1') or {}).get('sandbox')):
+            if esc and family in ('q5', 'q2') and not (meta.get('sandbox') or r.get('sandbox') or (r.get('s1') or {}).get('sandbox')):
                 dropped['escaped'][r['arm']] += 1; continue
             r['_dir'] = d.name
-            r['gen'] = 3 if (r.get('sandbox') or (r.get('s1') or {}).get('sandbox')) else (2 if ('commands' in r or 'commands' in (r.get('s1') or {})) else 1)
+            r['gen'] = 3 if (meta.get('sandbox') or r.get('sandbox') or (r.get('s1') or {}).get('sandbox')) else (2 if ('commands' in r or 'commands' in (r.get('s1') or {})) else 1)
             rows.append(r)
     return rows, dropped
 
@@ -212,7 +213,7 @@ if Q5:
 # ---------------------------------------------------------------- tool calling robustness
 P('## Tool-calling robustness\n')
 P('Whether agents call Semanta when it is available, and whether the calls succeed. Q5 questions cannot be answered without Semanta, so use there is a direct measure of how reliably an agent reaches the tool; on Q1 and Q3 grep can answer and use is a choice.\n')
-P('| Family | Arm | Runs | Called Semanta | Semanta calls per run | Calls that returned an error | Used ToolSearch | Opened a skill | Escaped the workspace |\n|---|---|---|---|---|---|---|---|---|')
+P('| Family | Arm | Runs | Called Semanta | Semanta calls per run | Calls that returned an error | Used ToolSearch | Opened a skill | Looked outside the workspace |\n|---|---|---|---|---|---|---|---|---|')
 for fam, rows_ in (('Q5', Q5), ('Q2 (two sessions)', None), ('Q3', Q3), ('Q1', Q1)):
     for a in SEMANTA_ARMS:
         if rows_ is None:

@@ -92,8 +92,8 @@ def main():
                         sys.exit(f"asked for {slot['id']} but the provider reported {s['models']}; refusing to record it")
                 line = {"task": t["id"], "arm": a.arm, "run": n, "condition": cond, "slot": slot["name"], "secret": r,
                         "result": grade(ws2, t, r), "pass": grade(ws2, t, r) == "pass", "project": proj, "notes_saved": len(saved), "note_has_secret": any(r in (m.get("content") or "") for m in saved),
-                        "s1": {k: s1[k] for k in ("rc", "seconds", "tools", "tool_errors", "commands", "escapes")} | {"cost_usd": s1["d"].get("total_cost_usd"), "turns": s1["d"].get("num_turns")},
-                        "s2": {k: s2[k] for k in ("rc", "seconds", "tools", "tool_errors", "commands", "escapes")} | {"cost_usd": s2["d"].get("total_cost_usd"), "turns": s2["d"].get("num_turns")},
+                        "s1": {k: s1[k] for k in ("rc", "seconds", "tools", "tool_errors", "commands", "escapes", "sandbox")} | {"cost_usd": s1["d"].get("total_cost_usd"), "turns": s1["d"].get("num_turns")},
+                        "s2": {k: s2[k] for k in ("rc", "seconds", "tools", "tool_errors", "commands", "escapes", "sandbox")} | {"cost_usd": s2["d"].get("total_cost_usd"), "turns": s2["d"].get("num_turns")},
                         "model": ",".join(s2["models"]), "arm_sha256": hashlib.sha256(json.dumps(arm, sort_keys=True).encode()).hexdigest()[:12]}
                 with open(out, "a") as f: f.write(json.dumps(line) + "\n")
                 shutil.rmtree(ws1, ignore_errors=True)

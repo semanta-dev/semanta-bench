@@ -20,3 +20,5 @@ q2-cache-key/a4-semanta-skills/fresh/1 missing-token
 q2-cache-key/a4-semanta-skills/same/1 pass
 q2-error-code/a4-semanta-skills/fresh/1 missing-token
 q2-error-code/a4-semanta-skills/same/1 pass
+q2-flag-name/a4-semanta-skills/fresh/1 missing-token
+q2-flag-name/a4-semanta-skills/same/1 pass

@@ -165,7 +165,7 @@ class SessionEnvironment(unittest.TestCase):
     def test_escape_detector(self):
         for bad in ("cat /home/jdziat/.semanta/config.json", "find / -name '*.go'", "ls /tmp", "ls -la /home", "semanta call recall", "curl https://api.semanta.dev/v1", "ls ~/Code/semanta-bench"):
             self.assertTrue(run.ESCAPE.search(bad), bad)
-        for ok in ("grep -rn ApplyFee .", "go test ./...", "cd /tmp/bench-ws-abc12 && ls", "cat ledger.go", "git log --oneline | head"):
+        for ok in ("grep -rn ApplyFee .", "go test ./...", "cd /tmp/bench-ws-abc12 && ls", "cat ledger.go", "git log --oneline | head", "ls /home/bench/.cc/projects/-work/memory/", "cat /home/bench/notes.txt"):
             self.assertFalse(run.ESCAPE.search(ok), ok)
 
 
@@ -288,6 +288,20 @@ class Sandbox(unittest.TestCase):
         marker = tempfile.NamedTemporaryFile(prefix="host-only-", dir="/tmp", delete=False); marker.close()
         try: self.assertNotIn(os.path.basename(marker.name), run.sandbox_probe("ls -A /tmp; find / -name 'host-only-*' 2>/dev/null"))
         finally: os.unlink(marker.name)
+
+
+class StatusMatchesReport(unittest.TestCase):
+    def test_status_findings_are_the_reports_headline(self):
+        import update_status
+        status = (ROOT / "STATUS.md").read_text(); report = (ROOT / "results/REPORT.md").read_text()
+        if "(not generated yet)" in status: self.skipTest("STATUS.md findings not generated yet")
+        block = status.split(update_status.START)[1].split(update_status.END)[0].strip()
+        self.assertEqual(block, update_status.headline(report), "STATUS.md is stale: run `make status`")
+    def test_render_replaces_only_the_block(self):
+        import update_status
+        s = "before\n" + update_status.START + "\nold\n" + update_status.END + "\nafter"
+        r = "# t\n\n## Headline\n\n- a\n- b\n\n## Next\n"
+        self.assertEqual(update_status.render(s, r), "before\n" + update_status.START + "\n- a\n- b\n" + update_status.END + "\nafter")
 
 
 class TimeoutKeepsEvidence(unittest.TestCase):

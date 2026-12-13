@@ -21,24 +21,28 @@ Updated 2026-12-13. The first pilot was retracted (`invalid/hooks-contaminated-2
 
 `find_similar` timed out on every project because `milvus-minio` could not pull its image (the upstream `minio/minio` images were withdrawn), so Milvus crash-looped for 54 days. Fixed on 2026-12-13 by pointing the subchart at `pgsty/minio` (branch `fix/milvus-minio-image` in `terraform-sideprojects`). The Q1 project was re-embedded afterwards. The runner's preflight stays in place so an arm never runs against a failing tool.
 
-## Findings (numbers and intervals are in `results/REPORT.md`, computed from the runs)
+## Findings
 
-1. Q3: a shell helps (+25 points over no shell, interval +8 to +43). Semanta over grep shows no detectable difference (0 points, interval -18 to +18), with or without the routing block. 33 of 120 Semanta-arm runs called a Semanta tool at all. The +13 lead in the retracted pilot did not reproduce.
-2. Q2: with no memory tool and a fresh checkout, 0 of 18 sessions applied the earlier decision (control holds). With Semanta notes and the routing block, 10 of 18 did. By model: DeepSeek 6 of 6, GLM 4 of 6, Sonnet 0 of 6 (Sonnet recalled every time but never saved a note).
-3. Q1: grep 68 of 72, Semanta 68 of 72, Semanta with routing 71 of 72. Only 2 of 144 Semanta-arm runs called a Semanta tool, because the agents already find the answer with grep on a repository this small. The task set cannot separate the arms.
+Copied from the headline of `results/REPORT.md` by `harness/update_status.py` (`make status`). Do not edit by hand: a test fails if this block and the report disagree.
 
-## Added 2026-12-14
-
-| Piece | Where |
-|---|---|
-| A4 arm: six `semanta-skills` skills (hashed) plus routing block plus eager tool schemas | `arms/a4-semanta-skills.json`, `arms/skills/` |
-| Q5 cross-repo family: four fictional Go repositories, 8 tasks, 4 dev tasks | `tasks/q5/` |
-| Quality scorer: precision, recall, F1, invented items, abstention | `harness/grade.py` (`score_q5`) |
-| Direct-tool ceiling for Q5 | `harness/tool_oracle.py`, `runs/tool-oracle-20261213.json` |
-| Dev probe that chose A4's configuration on dev tasks | `harness/dev_probe.sh`, `runs/dev-probe-20261213/` |
-| Sandbox: each session runs in `bwrap` and sees only its workspace; checked by the canary and by tests | `harness/run.py` (`sandbox_prefix`), `harness/canary.py`, `tests/test_bench.py` (`Sandbox`) |
-| Q2 with one Semanta project per model and notes deleted after each run | `harness/run_q2.py` |
-| Evaluation script | `harness/full.sh` |
+<!-- FINDINGS:START -->
+- **Q5 cross-repo, a1-grep:** mean F1 0.00, exact answers 0 of 42, 0.00 invented items per answer.
+- **Q5 cross-repo, a2-semanta:** mean F1 0.66, exact answers 27 of 42, 0.00 invented items per answer.
+- **Q5 cross-repo, a3-semanta-routing:** mean F1 1.00, exact answers 41 of 42, 0.00 invented items per answer.
+- **Q5 cross-repo, a4-semanta-skills:** mean F1 1.00, exact answers 40 of 40, 0.00 invented items per answer.
+- **Q5, routing block over grep:** +1.00 F1 (95% interval +0.99 to +1.00, 21 model-task units): a difference.
+- **Q5, skills and routing over grep:** +1.00 F1 (95% interval +1.00 to +1.00, 20 model-task units): a difference.
+- **Q5, skills over routing alone:** +0.00 F1 (95% interval +0.00 to +0.01, 20 model-task units): no detectable difference.
+- **Q3 version pinning, a shell over no shell [runner v1]:** +25 points (95% interval +8 to +43): a difference.
+- **Q3 version pinning, Semanta with routing over grep [runner v1]:** +2 points (95% interval -17 to +18): no detectable difference.
+- **Q3 version pinning, Semanta with skills over grep [runner v3]:** +25 points (95% interval +5 to +50): a difference.
+- **Q2 shared context, fresh checkout, a1-grep:** 0 of 18 sessions applied the earlier decision (0 to 18%).
+- **Q2 shared context, fresh checkout, a3-semanta-routing:** 0 of 12 sessions applied the earlier decision (0 to 24%).
+- **Q2 shared context, fresh checkout, a4-semanta-skills:** 5 of 12 sessions applied the earlier decision (19 to 68%).
+- **Q1 code search:** a1-grep 45 of 48; a2-semanta 68 of 72; a3-semanta-routing 71 of 72; a4-semanta-skills 46 of 48. Grep alone is near the ceiling, so this task set cannot separate the arms.
+- **Semanta tool use** (share of Semanta-arm runs that called any Semanta tool): Q5 94%; Q3 33%; Q1 2%.
+- **Tool ceiling** (Semanta tools called directly, no agent): mean F1 1.00 over 8 Q5 tasks. An agent shortfall below this is the agent, not the tool.
+<!-- FINDINGS:END -->
 
 ## Not built
 
