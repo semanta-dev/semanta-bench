@@ -1,0 +1,14 @@
+title = "semanta-bench"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "semanta-api-key"
+description = "Semanta API key"
+regex = '''sk_(live|test)_[A-Za-z0-9_]{20,}'''
+keywords = ["sk_live_", "sk_test_"]
+
+[allowlist]
+description = "Placeholder written by scripts/sanitize-runs.py"
+regexes = ['''REDACTED_[A-Z_]+''']

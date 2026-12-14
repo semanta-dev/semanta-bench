@@ -1,0 +1,7 @@
+#!/bin/sh
+# Scan staged changes for secrets. Install with: make hooks
+command -v gitleaks >/dev/null 2>&1 || { echo "pre-commit: gitleaks not installed (see AGENTS.md)" >&2; exit 1; }
+gitleaks git --staged --redact --no-banner --config "$(git rev-parse --show-toplevel)/.gitleaks.toml" || {
+  echo "pre-commit: secret found in staged changes. Run: make sanitize, re-stage, retry. Do NOT use --no-verify." >&2
+  exit 1
+}

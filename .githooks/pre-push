@@ -1,0 +1,14 @@
+#!/bin/sh
+# Scan the commits about to be pushed. Install with: make hooks
+command -v gitleaks >/dev/null 2>&1 || { echo "pre-push: gitleaks not installed (see AGENTS.md)" >&2; exit 1; }
+top=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+  gitleaks git --redact --no-banner --config "$top/.gitleaks.toml" --log-opts="$range" || {
+    echo "pre-push: secret found in $range. Rewrite the commits (AGENTS.md) before pushing. Do NOT use --no-verify." >&2
+    exit 1
+  }
+done
+exit 0
